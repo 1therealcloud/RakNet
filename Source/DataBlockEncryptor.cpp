@@ -190,6 +190,10 @@ bool DataBlockEncryptor::Decrypt( unsigned char *input, int inputLength, unsigne
 	// Get the data length
 	*outputLength = inputLength - sizeof( randomChar ) - sizeof( checkSum ) - sizeof( encodedPad ) - paddingBytes;
 
+	// A 16 byte block can claim more padding than it has room for, which would make the memmove below huge
+	if ( *outputLength < 0 )
+		return false;
+
 	// Calculate the checksum on the data.
 	checkSumCalculator.Add( input + sizeof( checkSum ), *outputLength + sizeof( randomChar ) + sizeof( encodedPad ) + paddingBytes );
 

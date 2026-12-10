@@ -2788,7 +2788,8 @@ RakNetTime RakPeer::GetBestClockDifferential( const PlayerID playerId ) const
 {
 	int counter, lowestPingSoFar;
 	RakNetTime clockDifferential;
-	RemoteSystemStruct *remoteSystem = GetRemoteSystemFromPlayerID( playerId, true, true );
+	// Called from the user thread (Receive, AdjustTimestamp): remoteSystemLookup belongs to the network thread
+	RemoteSystemStruct *remoteSystem = GetRemoteSystemFromPlayerID( playerId, false, true );
 
 	if ( remoteSystem == 0 )
 		return 0;
@@ -2865,7 +2866,7 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
     unsigned char *userData;
     bool usedAlloca = false;
 #if !defined(_COMPATIBILITY_1)
-    if ( BITS_TO_BYTES( unreadBits ) < MAX_ALLOCA_STACK_ALLOCATION )
+    if ( BITS_TO_BYTES( unreadBits ) < MAX_RPC_ALLOCA_STACK_ALLOCATION )
     {
         userData = (unsigned char *)alloca( BITS_TO_BYTES( unreadBits ) );
         usedAlloca = true;
@@ -2874,9 +2875,12 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 #endif
         userData = new unsigned char[BITS_TO_BYTES( unreadBits )];
 
-    // Native failure returns without releasing a heap allocation here.
     if ( incomingBitStream.ReadBits( userData, rpcParms.numberOfBitsOfData, false ) == false )
+    {
+        if ( usedAlloca == false )
+            delete [] userData;
         return false;
+    }
 
     rpcParms.input = userData;
     node->staticFunctionPointer( &rpcParms );
