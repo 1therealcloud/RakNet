@@ -17,151 +17,102 @@
 #include "RPCMap.h"
 #include <string.h>
 
+// for samp compatibility: use a direct 256-entry RPC table
+
 RPCMap::RPCMap()
 {
+    memset(rpcSet, 0, sizeof(rpcSet));
 }
+
 RPCMap::~RPCMap()
 {
 	Clear();
 }
+
 void RPCMap::Clear(void)
 {
-	unsigned i;
-	RPCNode *node;
-	for (i=0; i < rpcSet.Size(); i++)
-	{
-		node=rpcSet[i];
-		if (node)
-		{
-			delete [] node->uniqueIdentifier;
-			delete node;
-		}
-	}
-	rpcSet.Clear();
+    for (unsigned i = 0; i < 256; ++i)
+    {
+        if (rpcSet[i])
+            delete rpcSet[i];
+        rpcSet[i] = 0;
+    }
 }
+
 RPCNode *RPCMap::GetNodeFromIndex(RPCIndex index)
 {
-	if ((unsigned)index < rpcSet.Size())
-		return rpcSet[(unsigned)index];
-	return 0;
-}
-RPCNode *RPCMap::GetNodeFromFunctionName(char *uniqueIdentifier)
-{
-	unsigned index;
-	index=(unsigned)GetIndexFromFunctionName(uniqueIdentifier);
-	if ((RPCIndex)index!=UNDEFINED_RPC_INDEX)
-		return rpcSet[index];
-	return 0;
-}
-RPCIndex RPCMap::GetIndexFromFunctionName(char *uniqueIdentifier)
-{
-	unsigned index;
-	for (index=0; index < rpcSet.Size(); index++)
-		if (rpcSet[index] && strcmp(rpcSet[index]->uniqueIdentifier, uniqueIdentifier)==0)
-			return (RPCIndex) index;
-	return UNDEFINED_RPC_INDEX;
+    return rpcSet[(unsigned char)index];
 }
 
-// Called from the user thread for the local system
-void RPCMap::AddIdentifierWithFunction(char *uniqueIdentifier, void *functionPointer, bool isPointerToMember)
+RPCNode *RPCMap::GetNodeFromFunctionName(unsigned char uniqueIdentifier)
 {
-#ifdef _DEBUG
-	assert(rpcSet.Size()+1 < MAX_RPC_MAP_SIZE); // If this hits change the typedef of RPCIndex to use an unsigned short
-	assert(uniqueIdentifier && uniqueIdentifier[0]);
-	assert(functionPointer);
+    return rpcSet[uniqueIdentifier];
+}
+
+RPCIndex RPCMap::GetIndexFromFunctionName(unsigned char uniqueIdentifier)
+{
+    return uniqueIdentifier;
+}
+
+void RPCMap::AddIdentifierWithFunction(unsigned char uniqueIdentifier, void *functionPointer, bool isPointerToMember)
+{
+    RPCNode *node = new RPCNode;
+    node->uniqueIdentifier = uniqueIdentifier;
+    node->functionPointer = functionPointer;
+    node->isPointerToMember = isPointerToMember;
+    rpcSet[uniqueIdentifier] = node;
+}
+
+#ifdef SAMPSRV
+RPCNode *RPCMap::GetNodeFromFunctionName(int *uniqueIdentifier)
+{
+    if (uniqueIdentifier == 0)
+        return 0;
+
+    return rpcSet[*((unsigned char*)uniqueIdentifier)];
+}
+
+RPCIndex RPCMap::GetIndexFromFunctionName(int *uniqueIdentifier)
+{
+    if (uniqueIdentifier == 0)
+        return (RPCIndex)UNDEFINED_RPC_INDEX;
+
+    // for samp compatibility: return the low byte directly
+    return GetIndexFromFunctionName(*((unsigned char*)uniqueIdentifier));
+}
+
+// Adapter for callers using the fork's pointer-ID API.
+void RPCMap::AddIdentifierWithFunction(int *uniqueIdentifier, void *functionPointer, bool isPointerToMember)
+{
+    if (uniqueIdentifier == 0 || functionPointer == 0)
+        return;
+    AddIdentifierWithFunction(*((unsigned char*)uniqueIdentifier), functionPointer, isPointerToMember);
+}
+
+void RPCMap::AddIdentifierAtIndex(RPCIndex insertionIndex)
+{
+    const unsigned char index = (unsigned char)insertionIndex;
+
+    if (rpcSet[index])
+        delete rpcSet[index];
+
+    RPCNode *node = new RPCNode;
+    node->uniqueIdentifier = index;
+    node->functionPointer = 0;
+    node->isPointerToMember = false;
+    rpcSet[index] = node;
+}
+
+void RPCMap::RemoveNode(int *uniqueIdentifier)
+{
+    if (uniqueIdentifier == 0)
+        return;
+
+    const unsigned char index = *((unsigned char*)uniqueIdentifier);
+    if (rpcSet[index])
+    {
+        delete rpcSet[index];
+        rpcSet[index] = 0;
+    }
+}
 #endif
-
-	unsigned index, existingNodeIndex;
-	RPCNode *node;
-
-	existingNodeIndex=GetIndexFromFunctionName(uniqueIdentifier);
-	if ((RPCIndex)existingNodeIndex!=UNDEFINED_RPC_INDEX) // Insert at any free spot.
-	{
-		// Trying to insert an identifier at any free slot and that identifier already exists
-		// The user should not insert nodes that already exist in the list
-#ifdef _DEBUG
-//		assert(0);
-#endif
-		return;
-	}
-
-	node = new RPCNode;
-	node->uniqueIdentifier = new char [strlen(uniqueIdentifier)+1];
-	strcpy(node->uniqueIdentifier, uniqueIdentifier);
-	node->functionPointer=functionPointer;
-	node->isPointerToMember=isPointerToMember;
-
-	// Insert into an empty spot if possible
-	for (index=0; index < rpcSet.Size(); index++)
-	{
-		if (rpcSet[index]==0)
-		{
-			rpcSet.Replace(node, 0, index);
-			return;
-		}
-	}
-
-	rpcSet.Insert(node); // No empty spots available so just add to the end of the list
-
-}
-void RPCMap::AddIdentifierAtIndex(char *uniqueIdentifier, RPCIndex insertionIndex)
-{
-#ifdef _DEBUG
-	assert(uniqueIdentifier && uniqueIdentifier[0]);
-#endif
-
-	unsigned existingNodeIndex;
-	RPCNode *node, *oldNode;
-
-	existingNodeIndex=GetIndexFromFunctionName(uniqueIdentifier);
-
-	if (existingNodeIndex==insertionIndex)
-		return; // Already there
-
-	if ((RPCIndex)existingNodeIndex!=UNDEFINED_RPC_INDEX)
-	{
-		// Delete the existing one
-		oldNode=rpcSet[existingNodeIndex];
-		rpcSet[existingNodeIndex]=0;
-		delete [] oldNode->uniqueIdentifier;
-		delete oldNode;
-	}
-
-	node = new RPCNode;
-	node->uniqueIdentifier = new char [strlen(uniqueIdentifier)+1];
-	strcpy(node->uniqueIdentifier, uniqueIdentifier);
-	node->functionPointer=0;
-
-	// Insert at a user specified spot
-	if (insertionIndex < rpcSet.Size())
-	{
-		// Overwrite what is there already
-		oldNode=rpcSet[insertionIndex];
-		if (oldNode)
-		{
-			delete [] oldNode->uniqueIdentifier;
-			delete oldNode;
-		}
-		rpcSet[insertionIndex]=node;
-	}
-	else
-	{
-		// Insert after the end of the list and use 0 as a filler for the empty spots
-		rpcSet.Replace(node, 0, insertionIndex);
-	}
-}
-
-void RPCMap::RemoveNode(char *uniqueIdentifier)
-{
-	unsigned index;
-	index=GetIndexFromFunctionName(uniqueIdentifier);
-    #ifdef _DEBUG
-	assert(index!=UNDEFINED_RPC_INDEX); // If this hits then the user was removing an RPC call that wasn't currently registered
-	#endif
-	RPCNode *node;
-	node = rpcSet[index];
-	delete [] node->uniqueIdentifier;
-	delete node;
-	rpcSet[index]=0;
-}
-

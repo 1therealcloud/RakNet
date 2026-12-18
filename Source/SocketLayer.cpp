@@ -22,6 +22,7 @@
  * modification, and warranty rights.
 */
 #include "SocketLayer.h"
+#include "DatagramEncryption.h"
 #include <assert.h>
 #include "MTUSize.h"
 
@@ -47,6 +48,11 @@ typedef int socklen_t;
 #ifdef _MSC_VER
 #pragma warning( push )
 #endif
+
+// for samp compatibility: the client encodes every datagram here before it is sent,
+// the server decodes every datagram here before it is processed
+// (the server buffer size is not confirmed)
+static unsigned char datagramBuffer[ MAXIMUM_MTU_SIZE + 1 ];
 
 bool SocketLayer::socketLayerStarted = false;
 #ifdef _WIN32
@@ -312,6 +318,8 @@ const char* SocketLayer::DomainNameToIP( const char *domainName )
 }
 #endif
 
+// for samp compatibility: only the IO completion port build writes through here
+#if defined(__USE_IO_COMPLETION_PORTS)
 void SocketLayer::Write( const SOCKET writeSocket, const char* data, const int length )
 {
 #ifdef _DEBUG
@@ -331,6 +339,7 @@ void SocketLayer::Write( const SOCKET writeSocket, const char* data, const int l
 	send( writeSocket, data, length, 0 );
 #endif
 }
+#endif
 
 // Start an asynchronous read using the specified socket.
 #ifdef _MSC_VER
@@ -370,6 +379,13 @@ bool SocketLayer::AssociateSocketWithCompletionPortAndRead( SOCKET readSocket, u
 	return true;
 }
 
+#ifdef SAMPSRV
+// for samp compatibility: queries and the datagram decoding are in the server code.
+// ProcessQueryPacket is named as in 0.2X; the DecodeDatagram name is ours.
+int ProcessQueryPacket(unsigned int binaryAddress, unsigned short port, char *data, int length, SOCKET s);
+int DecodeDatagram(unsigned char *output, const char *data, int *length);
+#endif
+
 int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 {
 	int len;
@@ -396,17 +412,6 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	// if (len>0)
 	//  printf("Got packet on port %i\n",ntohs(sa.sin_port));
 
-	if ( len == 0 )
-	{
-#ifdef _DEBUG
-		printf( "Error: recvfrom returned 0 on a connectionless blocking call\non port %i.  This is a bug with Zone Alarm.  Please turn off Zone Alarm.\n", ntohs( sa.sin_port ) );
-		assert( 0 );
-#endif
-
-		*errorCode = SOCKET_ERROR;
-		return SOCKET_ERROR;
-	}
-
 	if ( len != SOCKET_ERROR )
 	{
 		unsigned short portnum;
@@ -414,7 +419,26 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 		//strcpy(ip, inet_ntoa(sa.sin_addr));
 		//if (strcmp(ip, "0.0.0.0")==0)
 		// strcpy(ip, "127.0.0.1");
-		ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, data, len, rakPeer );
+		// for samp compatibility: an empty datagram is skipped, not an error
+		if ( len > 0 )
+		{
+#ifdef SAMPSRV
+			// for samp compatibility: query packets are not encoded
+			if ( ProcessQueryPacket( sa.sin_addr.s_addr, portnum, (char*)data, len, s ) )
+				return 1;
+
+			if ( !DecodeDatagram( datagramBuffer, data, &len ) )
+			{
+				*errorCode = 0;
+				return 1;
+			}
+
+			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, (char*)datagramBuffer, len, rakPeer );
+#else
+			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, data, len, rakPeer );
+#endif
+		}
+
 
 		return 1;
 	}
@@ -481,12 +505,26 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 	sa.sin_addr.s_addr = binaryAddress;
 	sa.sin_family = AF_INET;
 
+#ifndef SAMPSRV
+	// for samp compatibility: every datagram goes out encoded
+	EncodeDatagram( datagramBuffer, data, &length );
+
+	do
+	{
+		// TODO - use WSASendTo which is faster.
+		len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
+	}
+	while ( len == 0 );
+#else
+	// for samp compatibility: the server sends its datagrams as they are
+
 	do
 	{
 		// TODO - use WSASendTo which is faster.
 		len = sendto( s, data, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 	}
 	while ( len == 0 );
+#endif
 
 	if ( len != SOCKET_ERROR )
 		return 0;
