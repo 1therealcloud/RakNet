@@ -1330,7 +1330,7 @@ namespace RakNet
 		//unsigned short sx,sy,sz;
 		if (!Read(magnitude))
 			return false;
-		if (magnitude!=0.0)
+		if (magnitude>0.00001f)
 		{
 			//	Read(sx);
 			//	Read(sy);
@@ -1381,7 +1381,7 @@ namespace RakNet
 		if (cxNeg) x=-x;
 		if (cyNeg) y=-y;
 		if (czNeg) z=-z;
-		float difference = 1.0 - x*x - y*y - z*z;
+		float difference = 1.0f - x*x - y*y - z*z;
 		if (difference < 0.0f)
 			difference=0.0f;
 		w = (templateType)(sqrt(difference));
