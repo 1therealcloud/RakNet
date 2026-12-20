@@ -154,9 +154,9 @@ void PacketLogger::OnInternalPacket(InternalPacket *internalPacket, unsigned fra
 
 	WriteLog(str);
 }
+// samp.dll has an empty logger
 void PacketLogger::WriteLog(const char *str)
 {
-	printf("%s", str);
 }
 void PacketLogger::SetPrintID(bool print)
 {
