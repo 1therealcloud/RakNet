@@ -273,16 +273,16 @@ bool RakServer::RPC( int* uniqueID, RakNet::BitStream *parameters, PacketPriorit
 }
 
 
-// for samp compatibility
-bool RakServer::RPC( int* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp )
-{
-	return RakPeer::RPC( uniqueID, parameters, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, UNASSIGNED_NETWORK_ID, 0 );
-}
-
 bool RakServer::RPCDirect( int* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 	// 0x42ae0
 	return RakPeer::RPCDirect( uniqueID, parameters, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
+}
+
+// for samp compatibility
+bool RakServer::RPC( int* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp )
+{
+	return RakPeer::RPC( uniqueID, parameters, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, UNASSIGNED_NETWORK_ID, 0 );
 }
 
 RakPeer::RemoteSystemStruct* RakServer::GetRemoteSystemFromPlayerID( const PlayerID playerId )
@@ -426,7 +426,7 @@ PlayerID RakServer::GetPlayerIDFromIndexAnyState( int index )
 	return RakPeer::GetPlayerIDFromIndexAnyState( index );
 }
 
-void RakServer::AddToBanList( const char *IP, RakNetTime milliseconds )
+void RakServer::AddToBanList( const char *IP, unsigned long milliseconds )
 {
 	RakPeer::AddToBanList( IP, milliseconds );
 }
