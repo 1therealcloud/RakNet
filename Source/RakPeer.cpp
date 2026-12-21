@@ -121,7 +121,15 @@ int PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data )
 static const unsigned int SYN_COOKIE_OLD_RANDOM_NUMBER_DURATION = 5000;
 // for samp compatibility: keep the cookie outside the request queue.
 // Both are external globals in the original (the key sits in .data and is read at run time).
+#if defined(MATCHING)
+// statics of GetStatistics/GetLocalIP hoisted to keep the original bss order
+static RakNetStatisticsStruct statisticsSum = {0};
 unsigned short openConnectionCookie = 0;
+static unsigned char unusedPeerBss[16] = {0};
+static char localIpList[ 10 ][ 16 ] = {0};
+#else
+unsigned short openConnectionCookie = 0;
+#endif
 unsigned short OPEN_CONNECTION_COOKIE_XOR = 0x6969;
 #ifdef SAMPSRV
 // for samp compatibility: the 0.3DL server's connection request limits.
@@ -1897,7 +1905,11 @@ const char* RakPeer::PlayerIDToDottedIP( const PlayerID playerId ) const
 const char* RakPeer::GetLocalIP( unsigned int index )
 {
 #if !defined(_COMPATIBILITY_1)
+#if defined(MATCHING)
+	char (&ipList)[ 10 ][ 16 ] = localIpList;
+#else
 	static char ipList[ 10 ][ 16 ];
+#endif
 
 	if ( index >= 10 )
 		index = 9;
@@ -2314,7 +2326,11 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 	if (playerId==UNASSIGNED_PLAYER_ID)
 	{
 		bool firstWrite=true;
+#if defined(MATCHING)
+		RakNetStatisticsStruct &sum = statisticsSum;
+#else
 		static RakNetStatisticsStruct sum;
+#endif
 		RakNetStatisticsStruct *systemStats;
 		// Return a crude sum
 		for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
