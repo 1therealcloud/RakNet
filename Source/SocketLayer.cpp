@@ -49,6 +49,10 @@ typedef int socklen_t;
 #pragma warning( push )
 #endif
 
+#ifdef _WIN32
+__declspec(selectany) WSADATA SocketLayer::winsockInfo;
+#endif
+
 // for samp compatibility: the client encodes every datagram here before it is sent,
 // the server decodes every datagram here before it is processed
 // (the server buffer size is not confirmed; samp.dll reserves 32 KB)
@@ -59,9 +63,6 @@ static unsigned char datagramBuffer[ MAXIMUM_MTU_SIZE + 1 ];
 #endif
 
 bool SocketLayer::socketLayerStarted = false;
-#ifdef _WIN32
-WSADATA SocketLayer::winsockInfo;
-#endif
 SocketLayer SocketLayer::I;
 
 #ifdef _WIN32
