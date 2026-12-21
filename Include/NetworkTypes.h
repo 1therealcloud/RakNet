@@ -167,6 +167,8 @@ struct RPCParameters
 ///  Index of an unassigned player
 const PlayerIndex UNASSIGNED_PLAYER_INDEX = 65535;
 
+// samp.dll: some objects were built without these copies
+#if !defined(MATCHING_NO_NETWORK_IDS)
 /// Index of an invalid PlayerID
 const PlayerID UNASSIGNED_PLAYER_ID =
 {
@@ -178,6 +180,7 @@ const NetworkID UNASSIGNED_NETWORK_ID =
 {
 	{0xFFFFFFFF, 0xFFFF}, 65535
 };
+#endif
 
 const int PING_TIMES_ARRAY_SIZE = 5;
 
