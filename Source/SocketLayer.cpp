@@ -51,8 +51,12 @@ typedef int socklen_t;
 
 // for samp compatibility: the client encodes every datagram here before it is sent,
 // the server decodes every datagram here before it is processed
-// (the server buffer size is not confirmed)
+// (the server buffer size is not confirmed; samp.dll reserves 32 KB)
+#ifndef SAMPSRV
+static unsigned char datagramBuffer[ 0x8000 ];
+#else
 static unsigned char datagramBuffer[ MAXIMUM_MTU_SIZE + 1 ];
+#endif
 
 bool SocketLayer::socketLayerStarted = false;
 #ifdef _WIN32
