@@ -20,9 +20,9 @@
 #include "GetTime.h"
 
 // for samp compatibility: state of the previous verbosity level 1 call (external globals in the original)
-unsigned lastSampleTime = 0;
-unsigned __int64 lastSentBits = 0;
-unsigned __int64 lastReceivedBits = 0;
+unsigned lastSampleTime;
+unsigned __int64 lastSentBits;
+unsigned __int64 lastReceivedBits;
 
 void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLevel) {
     if (!s) {

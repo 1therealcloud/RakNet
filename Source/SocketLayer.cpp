@@ -49,20 +49,19 @@ typedef int socklen_t;
 #pragma warning( push )
 #endif
 
-#ifdef _WIN32
-WSADATA SocketLayer::winsockInfo;
-#endif
-
 // for samp compatibility: the client encodes every datagram here before it is sent,
 // the server decodes every datagram here before it is processed
 // (the server buffer size is not confirmed; samp.dll reserves 32 KB)
 #ifndef SAMPSRV
-static unsigned char cryptBuffer[ 0x8000 ];
+static unsigned char datagramBuffer[ 0x8000 ];
 #else
-static unsigned char cryptBuffer[ MAXIMUM_MTU_SIZE + 1 ];
+static unsigned char datagramBuffer[ MAXIMUM_MTU_SIZE + 1 ];
 #endif
 
 bool SocketLayer::socketLayerStarted = false;
+#ifdef _WIN32
+WSADATA SocketLayer::winsockInfo;
+#endif
 SocketLayer SocketLayer::I;
 
 #ifdef _WIN32
@@ -432,13 +431,13 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 			if ( ProcessQueryPacket( sa.sin_addr.s_addr, portnum, (char*)data, len, s ) )
 				return 1;
 
-			if ( !DecodeDatagram( cryptBuffer, data, &len ) )
+			if ( !DecodeDatagram( datagramBuffer, data, &len ) )
 			{
 				*errorCode = 0;
 				return 1;
 			}
 
-			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, (char*)cryptBuffer, len, rakPeer );
+			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, (char*)datagramBuffer, len, rakPeer );
 #else
 			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, data, len, rakPeer );
 #endif
@@ -512,12 +511,12 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 
 #ifndef SAMPSRV
 	// for samp compatibility: every datagram goes out encoded
-	EncodeDatagram( cryptBuffer, data, &length );
+	EncodeDatagram( datagramBuffer, data, &length );
 
 	do
 	{
 		// TODO - use WSASendTo which is faster.
-		len = sendto( s, (const char *) cryptBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
+		len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 	}
 	while ( len == 0 );
 #else
