@@ -167,8 +167,8 @@ struct RPCParameters
 ///  Index of an unassigned player
 const PlayerIndex UNASSIGNED_PLAYER_INDEX = 65535;
 
-// samp.dll: some objects were built without these copies
-#if !defined(MATCHING_NO_NETWORK_IDS)
+// samp.dll: main.obj has no copies of these
+#if !defined(RAKNET_NO_UNASSIGNED_IDS)
 /// Index of an invalid PlayerID
 const PlayerID UNASSIGNED_PLAYER_ID =
 {
