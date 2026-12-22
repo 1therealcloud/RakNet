@@ -1077,21 +1077,21 @@ unsigned short RakPeer::GetMaximumNumberOfPeers( void ) const
 // UnregisterAsRemoteProcedureCall
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // for samp compatibility
-void RakPeer::RegisterAsRemoteProcedureCall( int* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
+void RakPeer::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
 {
-	if ( uniqueID == 0 || *((char*)uniqueID) == 0 || functionPointer == 0 )
+	if ( uniqueID == 0 || *uniqueID == 0 || functionPointer == 0 )
 		return;
 
-	rpcMap.AddIdentifierWithFunction( *((char*)uniqueID), (void*)functionPointer, false );
+	rpcMap.AddIdentifierWithFunction( *uniqueID, (void*)functionPointer, false );
 }
 
 // for samp compatibility
-void RakPeer::RegisterClassMemberRPC( int* uniqueID, void *functionPointer )
+void RakPeer::RegisterClassMemberRPC( char* uniqueID, void *functionPointer )
 {
-	if ( uniqueID == 0 || *((char*)uniqueID) == 0 || functionPointer == 0 )
+	if ( uniqueID == 0 || *uniqueID == 0 || functionPointer == 0 )
 		return;
 
-	rpcMap.AddIdentifierWithFunction( *((char*)uniqueID), functionPointer, true );
+	rpcMap.AddIdentifierWithFunction( *uniqueID, functionPointer, true );
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1104,7 +1104,7 @@ void RakPeer::RegisterClassMemberRPC( int* uniqueID, void *functionPointer )
 // passed to RegisterAsRemoteProcedureCall
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // for samp compatibility
-void RakPeer::UnregisterAsRemoteProcedureCall( int* uniqueID )
+void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 {
 	// for samp compatibility: no-op
 	(void)uniqueID;
@@ -1131,7 +1131,7 @@ void RakPeer::UnregisterAsRemoteProcedureCall( int* uniqueID )
 // replyFromTarget: If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which is remtely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // for samp compatibility
-bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
+bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 #ifdef _DEBUG
 	assert( uniqueID );
@@ -1207,7 +1207,7 @@ bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, Pack
 		}
 		outgoingBitStream.Write((unsigned char) ID_RPC);
 		// for samp compatibility: the identifier is a single byte, sent without the name mapping
-		outgoingBitStream.Write((char*)uniqueID, sizeof(unsigned char));
+		outgoingBitStream.Write(uniqueID, sizeof(unsigned char));
 		outgoingBitStream.WriteCompressed( bitLength );
 
 		if ( bitLength > 0 )
@@ -1231,7 +1231,7 @@ bool RakPeer::RPC( int* uniqueID, const char *data, unsigned int bitLength, Pack
 #ifdef _MSC_VER
 #pragma warning( disable : 4701 ) // warning C4701: local variable <variable name> may be used without having been initialized
 #endif
-bool RakPeer::RPC( int* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
+bool RakPeer::RPC( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 	if ( bitStream )
 		return RPC( uniqueID, (const char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
@@ -2806,7 +2806,7 @@ RakNetTime RakPeer::AdjustTimestamp( const PlayerID playerId, RakNetTime timesta
 
 // 0x3e770
 // for samp compatibility: RPC sent right away with SendImmediate instead of through the send queue
-bool RakPeer::RPCDirect( int* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
+bool RakPeer::RPCDirect( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 	if ( uniqueID == 0 )
 		return false;
@@ -2820,7 +2820,7 @@ bool RakPeer::RPCDirect( int* uniqueID, const char *data, unsigned int bitLength
 	}
 
 	outgoingBitStream.Write( (unsigned char) ID_RPC );
-	outgoingBitStream.Write( (char*) uniqueID, sizeof( unsigned char ) );
+	outgoingBitStream.Write( uniqueID, sizeof( unsigned char ) );
 	outgoingBitStream.WriteCompressed( bitLength );
 	if ( bitLength > 0 )
 		outgoingBitStream.WriteBits( (const unsigned char *) data, bitLength, false );
@@ -2833,7 +2833,7 @@ bool RakPeer::RPCDirect( int* uniqueID, const char *data, unsigned int bitLength
 }
 
 // 0x3e8f0
-bool RakPeer::RPCDirect( int* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
+bool RakPeer::RPCDirect( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 	if ( bitStream )
 		return RPCDirect( uniqueID, (const char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
