@@ -4365,13 +4365,6 @@ bool RakPeer::RunUpdateCycle( void )
 
 			while ( bitSize > 0 )
 			{
-				// These types are for internal use and should never arrive from a network packet
-				if (data[0]==ID_CONNECTION_ATTEMPT_FAILED && data[0]==ID_MODIFIED_PACKET)
-				{
-					RakAssert(0);
-					continue;
-				}
-
 				// Put the input through compression if necessary
 				if ( inputTree )
 				{
@@ -4798,6 +4791,12 @@ bool RakPeer::RunUpdateCycle( void )
 					}
 					else
 					{
+#ifdef SAMPSRV
+						// These types are for internal use and should never arrive from a network packet
+						if (data[0]>=(unsigned char)ID_OPEN_CONNECTION_REQUEST && data[0]<=(unsigned char)ID_MODIFIED_PACKET)
+							delete [] data;
+						else
+#endif
 						if (data[0]>=(unsigned char)ID_RPC)
 						{
 							packet=AllocPacket(byteSize, data);
