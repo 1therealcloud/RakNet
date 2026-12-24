@@ -814,6 +814,14 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				//	assert(waitingForOrderedPacketReadIndex[ internalPacket->orderingChannel ] < internalPacket->orderingIndex);
 					statistics.orderedMessagesOutOfOrder++;
 
+					if ( IsOlderOrderedPacket( internalPacket->orderingIndex, waitingForOrderedPacketReadIndex[ internalPacket->orderingChannel ] ) )
+					{
+						// Already delivered this index, it would stay in the list until the index wraps
+						delete [] internalPacket->data;
+						internalPacketPool.ReleasePointer( internalPacket );
+						goto CONTINUE_SOCKET_DATA_PARSE_LOOP;
+					}
+
 #ifdef SAMPSRV
 					DataStructures::LinkedList<InternalPacket*> *outOfOrderList = GetOrderingListAtOrderingStream( internalPacket->orderingChannel );
 					if ( outOfOrderList && outOfOrderList->Size() > messageHoleLimit )
@@ -1937,7 +1945,7 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 #endif
 
 	// for samp compatibility: reject reliability values 0..5
-	if ( reliability < UNRELIABLE || bitStreamSucceeded == false )
+	if ( reliability < UNRELIABLE || reliability > RELIABLE_SEQUENCED || bitStreamSucceeded == false )
 	{
 		internalPacketPool.ReleasePointer( internalPacket );
 		return 0;
