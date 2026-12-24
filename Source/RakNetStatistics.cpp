@@ -21,8 +21,8 @@
 
 // for samp compatibility: state of the previous verbosity level 1 call (external globals in the original)
 unsigned lastSampleTime;
-unsigned __int64 lastSentBits;
-unsigned __int64 lastReceivedBits;
+unsigned long long lastSentBits;
+unsigned long long lastReceivedBits;
 
 void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLevel) {
     if (!s) {
