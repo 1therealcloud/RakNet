@@ -516,6 +516,7 @@ public:
 
 		// for samp compatibility: keep three private state bytes
 		unsigned char remoteStateBytes[3];
+		bool authKeySent; // Set once the connection request passed the password and slot checks
 	};
 
 protected:

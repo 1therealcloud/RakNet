@@ -2599,6 +2599,7 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, un
 		// The client is first sent a random key from the auth key table.
 		unsigned char authKeyIndex = (unsigned char)(rand() % 256);
 		remoteSystem->remoteStateBytes[ 0 ] = authKeyIndex;
+		remoteSystem->authKeySent = true;
 
 		RakNet::BitStream authKeyBitStream;
 		unsigned char authKeyLength = (unsigned char)(strlen( AuthKeyTable[ authKeyIndex ].sendKey ) + 1);
@@ -2768,6 +2769,7 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 			remoteSystem->remoteStateBytes[0] = 0;
 			remoteSystem->remoteStateBytes[1] = 0;
 			remoteSystem->remoteStateBytes[2] = 0;
+			remoteSystem->authKeySent = false;
 
 			// Reserve this reliability layer for ourselves.
 			remoteSystem->reliabilityLayer.Reset(true);
@@ -4421,7 +4423,7 @@ bool RakPeer::RunUpdateCycle( void )
 						if ( data ) // for samp compatibility
 							delete [] data;
 					}
-					else if ( (unsigned char)data[0] == ID_AUTH_KEY && HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
+					else if ( (unsigned char)data[0] == ID_AUTH_KEY && remoteSystem->authKeySent && HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
 					{
 						if ( data ) // for samp compatibility
 							delete [] data;
@@ -4626,7 +4628,7 @@ bool RakPeer::RunUpdateCycle( void )
 						if ( data ) // for samp compatibility
 							delete [] data;
 					}
-					else if ( (unsigned char)(data)[0] == ID_SECURED_CONNECTION_CONFIRMATION &&
+					else if ( usingSecurity && (unsigned char)(data)[0] == ID_SECURED_CONNECTION_CONFIRMATION &&
 						byteSize == 1 + 20 + sizeof( RSA_BIT_SIZE ) )
 					{
 						CSHA1 sha1;
@@ -4701,7 +4703,8 @@ bool RakPeer::RunUpdateCycle( void )
 						// Make sure this connection accept is from someone we wanted to connect to
 						bool allowConnection, alreadyConnected;
 
-						if (remoteSystem->connectMode==RemoteSystemStruct::HANDLING_CONNECTION_REQUEST || remoteSystem->connectMode==RemoteSystemStruct::REQUESTED_CONNECTION || allowConnectionResponseIPMigration)
+						if (remoteSystem->weInitiatedTheConnection &&
+							(remoteSystem->connectMode==RemoteSystemStruct::HANDLING_CONNECTION_REQUEST || remoteSystem->connectMode==RemoteSystemStruct::REQUESTED_CONNECTION || allowConnectionResponseIPMigration))
 							allowConnection=true;
 						else
 							allowConnection=false;
