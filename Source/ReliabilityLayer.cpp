@@ -660,10 +660,11 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 
 						// Check for a rebuilt packet
+						SplitPacketIdType receivedSplitPacketId = internalPacket->splitPacketId;
 						InsertIntoSplitPacketList( internalPacket, time );
 
 						// Sequenced
-						internalPacket = BuildPacketFromSplitPacketList( internalPacket->splitPacketId, time );
+						internalPacket = BuildPacketFromSplitPacketList( receivedSplitPacketId, time );
 
 						// The rebuilt packet takes its header from the lowest split index, which may be an unsequenced
 						// split part with the same id, whose orderingChannel was set to 255 below
@@ -718,9 +719,10 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				if ( internalPacket->reliability != RELIABLE_ORDERED )
 					internalPacket->orderingChannel = 255; // Use 255 to designate not sequenced and not ordered
 
+				SplitPacketIdType receivedSplitPacketId = internalPacket->splitPacketId;
 				InsertIntoSplitPacketList( internalPacket, time );
 
-				internalPacket = BuildPacketFromSplitPacketList( internalPacket->splitPacketId, time );
+				internalPacket = BuildPacketFromSplitPacketList( receivedSplitPacketId, time );
 
 				if ( internalPacket == 0 )
 				{
@@ -2358,7 +2360,13 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 		SplitPacketChannel *newChannel = new SplitPacketChannel;
         index=splitPacketChannelList.Insert(internalPacket->splitPacketId, newChannel);
 	}
-	splitPacketChannelList[index]->splitPacketList.Insert(internalPacket->splitPacketIndex, internalPacket);
+	if (splitPacketChannelList[index]->splitPacketList.Insert(internalPacket->splitPacketIndex, internalPacket)==(unsigned)-1)
+	{
+		// Already have this part
+		delete [] internalPacket->data;
+		internalPacketPool.ReleasePointer( internalPacket );
+		return;
+	}
 	splitPacketChannelList[index]->lastUpdateTime=time;
 
 	if (splitMessageProgressInterval &&
