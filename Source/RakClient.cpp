@@ -131,7 +131,6 @@ Packet* RakClient::Receive( void )
 
 			RakNet::BitStream inBitStream(packet->data, packet->length, false);
 			inBitStream.IgnoreBits(8); // ID_CONNECTION_REQUEST_ACCEPTED
-			inBitStream.IgnoreBits(8 * sizeof(unsigned short)); //inBitStream.Read(remotePort);
 			inBitStream.IgnoreBits(8 * sizeof(unsigned int)); //inBitStream.Read(externalID.binaryAddress);
 			inBitStream.IgnoreBits(8 * sizeof(unsigned short)); //inBitStream.Read(externalID.port);			
 			inBitStream.Read(playerIndex);

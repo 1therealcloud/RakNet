@@ -296,6 +296,7 @@ namespace DataStructures
 		if (allocation_size > 32)
 		{
 			delete[] array;
+			array = 0;
 			allocation_size = 0;
 		}
 
@@ -351,7 +352,8 @@ namespace DataStructures
 	template <class queue_type>
 		void Queue<queue_type>::ClearAndForceAllocation( int size )
 	{
-		delete [] array;
+		if (allocation_size>0)
+			delete [] array;
 		array = new queue_type[ size ];
 		allocation_size = size;
 		head = 0;

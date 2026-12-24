@@ -321,6 +321,9 @@ StringCompressor::StringCompressor()
 }
 void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned inputLength, int languageID )
 {
+	if ( inputLength == 0 )
+		return ;
+
 	HuffmanEncodingTree *huffmanEncodingTree;
 	if (huffmanEncodingTrees.Has(languageID))
 	{
@@ -330,9 +333,6 @@ void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned i
 
 	unsigned index;
 	unsigned int frequencyTable[ 256 ];
-
-	if ( inputLength == 0 )
-		return ;
 
 	// Zero out the frequency table
 	memset( frequencyTable, 0, sizeof( frequencyTable ) );

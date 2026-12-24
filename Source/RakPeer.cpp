@@ -1553,6 +1553,8 @@ void RakPeer::Ping( const char* host, unsigned short remotePort, bool onlyReplyO
 #else
 		return;
 #endif
+		if (host==0)
+			return;
 	}
 
 	PlayerID playerId;
@@ -1957,6 +1959,8 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 #else
 		return;
 #endif
+		if (host==0)
+			return;
 	}
 
 	PlayerID playerId;
@@ -1985,6 +1989,8 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 #else
 		return;
 #endif
+		if (host==0)
+			return;
 	}
 
 	PlayerID playerId;
@@ -4858,6 +4864,9 @@ void* UpdateNetworkLoop( void* arguments )
 	BOOL success = SetWaitableTimer( timerHandle, &dueTime, rakPeer->threadSleepTimer, NULL, NULL, FALSE );
 
 	assert( success );
+
+	// Only the commented out wait below uses it
+	CloseHandle( timerHandle );
 
 #endif
 #endif
