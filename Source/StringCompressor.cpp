@@ -396,6 +396,9 @@ bool StringCompressor::DecodeString( char *output, int maxCharsToWrite, RakNet::
 	unsigned short stringBitLength;
 	int bytesInStream;
 
+	if ( maxCharsToWrite <= 0 )
+		return false;
+
 	output[ 0 ] = 0;
 
 	if ( input->ReadCompressed( stringBitLength ) == false )

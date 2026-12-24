@@ -343,6 +343,7 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 
 #if !defined(_COMPATIBILITY_1)
 		char ipList[ 10 ][ 16 ];
+		memset( ipList, 0, sizeof( ipList ) );
 		SocketLayer::Instance()->GetMyIP( ipList );
 		myPlayerId.port = localPort;
 		if (forceHostAddress==0 || forceHostAddress[0]==0)
@@ -4128,7 +4129,10 @@ bool RakPeer::RunUpdateCycle( void )
 		{
 			// GetTime is a very slow call so do it once and as late as possible
 			if (timeNS==0)
+			{
 				timeNS = RakNet::GetTimeNS();
+				timeMS = (RakNetTime)(timeNS/(RakNetTimeNS)1000);
+			}
 
 			callerDataAllocationUsed=SendImmediate((char*)bcs->data, bcs->numberOfBitsToSend, bcs->priority, bcs->reliability, bcs->orderingChannel, bcs->playerId, bcs->broadcast, true, timeNS);
 			if ( callerDataAllocationUsed==false )
