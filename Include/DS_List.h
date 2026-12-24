@@ -214,10 +214,15 @@ namespace DataStructures
 			//	new_array[ counter ] = listArray[ counter ];
 
 			// Don't call constructors, assignment operators, etc.
-			memcpy(new_array, listArray, list_size*sizeof(list_type));
+			// an empty list has no array yet: memcpy from null is undefined, and lets the compiler drop
+			// delete[]'s null check, which reads the array's cookie in front of it
+			if (listArray)
+			{
+				memcpy(new_array, listArray, list_size*sizeof(list_type));
 
-			// set old array to point to the newly allocated and twice as large array
-			delete[] listArray;
+				// set old array to point to the newly allocated and twice as large array
+				delete[] listArray;
+			}
 
 			listArray = new_array;
 		}
@@ -259,10 +264,15 @@ namespace DataStructures
 			//		new_array[ counter ] = listArray[ counter ];
 
 			// Don't call constructors, assignment operators, etc.
-			memcpy(new_array, listArray, list_size*sizeof(list_type));
+			// an empty list has no array yet: memcpy from null is undefined, and lets the compiler drop
+			// delete[]'s null check, which reads the array's cookie in front of it
+			if (listArray)
+			{
+				memcpy(new_array, listArray, list_size*sizeof(list_type));
 
-			// set old array to point to the newly allocated and twice as large array
-			delete[] listArray;
+				// set old array to point to the newly allocated and twice as large array
+				delete[] listArray;
+			}
 
 			listArray = new_array;
 		}
@@ -297,10 +307,15 @@ namespace DataStructures
 				//	new_array[ counter ] = listArray[ counter ];
 
 				// Don't call constructors, assignment operators, etc.
-				memcpy(new_array, listArray, list_size*sizeof(list_type));
+				// an empty list has no array yet: memcpy from null is undefined, and lets the compiler drop
+				// delete[]'s null check, which reads the array's cookie in front of it
+				if (listArray)
+				{
+					memcpy(new_array, listArray, list_size*sizeof(list_type));
 
-				// set old array to point to the newly allocated array
-				delete[] listArray;
+					// set old array to point to the newly allocated array
+					delete[] listArray;
+				}
 
 				listArray = new_array;
 			}
@@ -404,10 +419,15 @@ namespace DataStructures
 		//	new_array[ counter ] = listArray[ counter ];
 
 		// Don't call constructors, assignment operators, etc.
-		memcpy(new_array, listArray, list_size*sizeof(list_type));
+		// an empty list has no array yet: memcpy from null is undefined, and lets the compiler drop
+		// delete[]'s null check, which reads the array's cookie in front of it
+		if (listArray)
+		{
+			memcpy(new_array, listArray, list_size*sizeof(list_type));
 
-		// set old array to point to the newly allocated array
-		delete[] listArray;
+			// set old array to point to the newly allocated array
+			delete[] listArray;
+		}
 
 		listArray = new_array;
 	}
