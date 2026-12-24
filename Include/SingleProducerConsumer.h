@@ -19,6 +19,7 @@
 #define __SINGLE_PRODUCER_CONSUMER_H
 
 #include <assert.h>
+#include <atomic>
 
 static const int MINIMUM_LIST_SIZE=8;
 
@@ -85,7 +86,8 @@ namespace DataStructures
 			SingleProducerConsumerType object;
 
 			// Ready to read is so we can use an equality boolean comparison, in case the writePointer var is trashed while context switching.
-			volatile bool readyToRead;
+			// atomic: gcc's volatile doesn't order the object's writes against the flag like msvc's does
+			std::atomic<bool> readyToRead{false};
 			volatile DataPlusPtr *next;
 		};
 		volatile DataPlusPtr *readAheadPointer;
@@ -136,7 +138,7 @@ namespace DataStructures
 		SingleProducerConsumerType* SingleProducerConsumer<SingleProducerConsumerType>::WriteLock( void )
 	{
 		if (writeAheadPointer->next==readPointer ||
-			writeAheadPointer->next->readyToRead==true)
+			writeAheadPointer->next->readyToRead.load(std::memory_order_acquire))
 		{
 			volatile DataPlusPtr *originalNext=writeAheadPointer->next;
 			writeAheadPointer->next=new DataPlusPtr;
@@ -169,7 +171,7 @@ namespace DataStructures
 
 		writeCount++;
 		// User is done with the data, allow send by updating the write pointer
-		writePointer->readyToRead=true;
+		writePointer->readyToRead.store(true, std::memory_order_release);
 		writePointer=writePointer->next;
 	}
 
@@ -177,7 +179,7 @@ namespace DataStructures
 		SingleProducerConsumerType* SingleProducerConsumer<SingleProducerConsumerType>::ReadLock( void )
 	{
 			if (readAheadPointer==writePointer ||
-				readAheadPointer->readyToRead==false)
+				!readAheadPointer->readyToRead.load(std::memory_order_acquire))
 			{
 				return 0;
 			}
@@ -207,7 +209,7 @@ namespace DataStructures
 		readCount++;
 
 		// Allow writes to this memory block
-		readPointer->readyToRead=false;
+		readPointer->readyToRead.store(false, std::memory_order_release);
 		readPointer=readPointer->next;
 	}
 
