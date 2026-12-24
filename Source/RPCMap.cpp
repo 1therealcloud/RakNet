@@ -60,6 +60,8 @@ void RPCMap::AddIdentifierWithFunction(unsigned char uniqueIdentifier, void *fun
     node->uniqueIdentifier = uniqueIdentifier;
     node->functionPointer = functionPointer;
     node->isPointerToMember = isPointerToMember;
+    if (rpcSet[uniqueIdentifier])
+        delete rpcSet[uniqueIdentifier];
     rpcSet[uniqueIdentifier] = node;
 }
 

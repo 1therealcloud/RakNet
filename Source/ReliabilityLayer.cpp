@@ -536,6 +536,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			{
 				logprintf("[warning] client exceeded 'messageholelimit' (2) %s (%d) Limit: %d",
 					playerId.ToString(true), (short)holeCount, messageHoleLimit);
+				delete [] internalPacket->data;
+				internalPacketPool.ReleasePointer( internalPacket );
 				*protocolViolation = true;
 				return true;
 			}
@@ -612,6 +614,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			{
 				logprintf("[warning] client exceeded 'messageslimit' %s (%d) Limit: %d/sec",
 					playerId.ToString(true), statistics.field_118, messagesLimit);
+				delete [] internalPacket->data;
+				internalPacketPool.ReleasePointer( internalPacket );
 				*protocolViolation = true;
 				return true;
 			}
@@ -814,6 +818,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 					{
 						logprintf("[warning] Too many out-of-order messages from player %s (%d) Limit: %u (messageholelimit)",
 							playerId.ToString(true), outOfOrderList->Size(), messageHoleLimit);
+						delete [] internalPacket->data;
+						internalPacketPool.ReleasePointer( internalPacket );
 						*protocolViolation = true;
 						return true;
 					}
