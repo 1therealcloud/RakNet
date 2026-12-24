@@ -106,19 +106,13 @@ char *PlayerID::ToString(bool writePort) const
 #ifdef _COMPATIBILITY_1
 	return "";
 #else
-	static char str[22];
-	in_addr in;
-	in.s_addr = binaryAddress;
-	strcpy(str, inet_ntoa( in ));
+	// Both the network and the user thread call this
+	static thread_local char str[22];
+	const unsigned char *ip = (const unsigned char*) &binaryAddress;
 	if (writePort)
-	{
-		strcat(str, ":");
-#if (defined(__GNUC__)  || defined(__GCCXML__))
-		my_itoa(port, str+strlen(str), 10);
-#else
-		_itoa(port, str+strlen(str), 10);
-#endif
-	}
+		sprintf(str, "%u.%u.%u.%u:%u", ip[0], ip[1], ip[2], ip[3], port);
+	else
+		sprintf(str, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
 	
 	return (char*) str;
 #endif

@@ -48,6 +48,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include "SimpleMutex.h"
 
 //
 // uint32 must be an unsigned integer type capable of holding at least 32
@@ -69,8 +70,13 @@ static unsigned int state[ N + 1 ];     // state vector + 1 extra to not violate
 static unsigned int *next;        // next random value is computed from here
 static int left = -1; // can *next++ this many times before reloading
 
+static SimpleMutex &RandMutex( void )
+{
+	static SimpleMutex mutex;
+	return mutex;
+}
 
-void seedMT( unsigned int seed )   // Defined in cokus_c.c
+static void SeedState( unsigned int seed )   // Defined in cokus_c.c
 {
 	//
 	// We initialize state[0..(N-1)] via the generator
@@ -128,13 +134,13 @@ void seedMT( unsigned int seed )   // Defined in cokus_c.c
 }
 
 
-unsigned int reloadMT( void )
+static unsigned int ReloadState( void )
 {
 	register unsigned int * p0 = state, *p2 = state + 2, *pM = state + M, s0, s1;
 	register int j;
 
 	if ( left < -1 )
-		seedMT( 4357U );
+		SeedState( 4357U );
 
 	left = N - 1, next = state + 1;
 
@@ -156,14 +162,35 @@ unsigned int reloadMT( void )
 }
 
 
+void seedMT( unsigned int seed )
+{
+	RandMutex().Lock();
+	SeedState( seed );
+	RandMutex().Unlock();
+}
+
+unsigned int reloadMT( void )
+{
+	RandMutex().Lock();
+	unsigned int y = ReloadState();
+	RandMutex().Unlock();
+	return y;
+}
+
 unsigned int randomMT( void )
 {
 	unsigned int y;
 
+	RandMutex().Lock();
 	if ( --left < 0 )
-		return ( reloadMT() );
+	{
+		y = ReloadState();
+		RandMutex().Unlock();
+		return y;
+	}
 
 	y = *next++;
+	RandMutex().Unlock();
 
 	y ^= ( y >> 11 );
 
