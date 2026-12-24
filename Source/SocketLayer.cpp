@@ -37,6 +37,7 @@ typedef int socklen_t;
 #include <string.h> // memcpy
 #include <unistd.h>
 #include <fcntl.h>
+#define closesocket close
 #endif
 
 #include "ExtendedOverlappedPool.h"
@@ -53,9 +54,9 @@ typedef int socklen_t;
 // the server decodes every datagram here before it is processed
 // (the server buffer size is not confirmed; samp.dll reserves 32 KB)
 #ifndef SAMPSRV
-static unsigned char datagramBuffer[ 0x8000 ];
+#define DATAGRAM_BUFFER_SIZE 0x8000
 #else
-static unsigned char datagramBuffer[ MAXIMUM_MTU_SIZE + 1 ];
+#define DATAGRAM_BUFFER_SIZE ( MAXIMUM_MTU_SIZE + 1 )
 #endif
 
 bool SocketLayer::socketLayerStarted = false;
@@ -182,7 +183,12 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 
 	int sock_opt = 1;
 
+#ifdef _WIN32
+	// SO_REUSEADDR lets another process take the port on windows
+	if ( setsockopt( listenSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, ( char * ) & sock_opt, sizeof ( sock_opt ) ) == -1 )
+#else
 	if ( setsockopt( listenSocket, SOL_SOCKET, SO_REUSEADDR, ( char * ) & sock_opt, sizeof ( sock_opt ) ) == -1 )
+#endif
 	{
 #if defined(_WIN32) && !defined(_COMPATIBILITY_1) && defined(_DEBUG)
 		DWORD dwIOError = GetLastError();
@@ -191,7 +197,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
 			( LPTSTR ) & messageBuffer, 0, NULL );
 		// something has gone wrong here...
-		printf( "setsockopt(SO_REUSEADDR) failed:Error code - %d\n%s", dwIOError, messageBuffer );
+		printf( "setsockopt(SO_EXCLUSIVEADDRUSE) failed:Error code - %d\n%s", dwIOError, messageBuffer );
 		//Free the buffer.
 		LocalFree( messageBuffer );
 #endif
@@ -237,12 +243,14 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 	if ( ioctlsocket( listenSocket, FIONBIO, &nonblocking ) != 0 )
 	{
 		assert( 0 );
+		closesocket( listenSocket );
 		return INVALID_SOCKET;
 	}
 #else
 	if ( fcntl( listenSocket, F_SETFL, O_NONBLOCK ) != 0 )
 	{
 		assert( 0 );
+		closesocket( listenSocket );
 		return INVALID_SOCKET;
 	}
 #endif
@@ -297,6 +305,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 		LocalFree( messageBuffer );
 #endif
 
+		closesocket( listenSocket );
 		return INVALID_SOCKET;
 	}
 
@@ -431,7 +440,8 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 			if ( ProcessQueryPacket( sa.sin_addr.s_addr, portnum, (char*)data, len, s ) )
 				return 1;
 
-			if ( !DecodeDatagram( datagramBuffer, data, &len ) )
+			unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
+			if ( !DecodeDatagram( datagramBuffer, data, &len ) || len <= 0 )
 			{
 				*errorCode = 0;
 				return 1;
@@ -511,6 +521,9 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 
 #ifndef SAMPSRV
 	// for samp compatibility: every datagram goes out encoded
+	unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
+	if ( length < 0 || length >= DATAGRAM_BUFFER_SIZE )
+		return -1;
 	EncodeDatagram( datagramBuffer, data, &length );
 
 	do
