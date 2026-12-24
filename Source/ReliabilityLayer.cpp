@@ -270,6 +270,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 		delete splitPacketChannelList[i];
 	}
 	splitPacketChannelList.Clear();
+	statistics.messagesWaitingForReassembly = 0;
 
 	while ( outputQueue.Size() > 0 )
 	{
@@ -462,6 +463,10 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				{
 					lastAckTime = time; // Just got an ack.  Record when we got it so we know the connection is alive
 				}
+
+				// A range ending at the type's maximum would wrap messageNumber back into the range and never end
+				if (messageNumber==incomingAcks.ranges[i].maxIndex)
+					break;
 			}
 
 #ifdef SAMPSRV
@@ -655,6 +660,15 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 						// Sequenced
 						internalPacket = BuildPacketFromSplitPacketList( internalPacket->splitPacketId, time );
+
+						// The rebuilt packet takes its header from the lowest split index, which may be an unsequenced
+						// split part with the same id, whose orderingChannel was set to 255 below
+						if ( internalPacket && internalPacket->orderingChannel >= NUMBER_OF_ORDERED_STREAMS )
+						{
+							delete [] internalPacket->data;
+							internalPacketPool.ReleasePointer( internalPacket );
+							internalPacket = 0;
+						}
 
 						if ( internalPacket )
 						{
@@ -876,6 +890,11 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 	{
 		UpdateWindowFromAck(time);
 	}
+
+	// Counted here rather than in GetStatistics, which the user thread calls while this thread frees split channels
+	statistics.messagesWaitingForReassembly = 0;
+	for (i=0; i < splitPacketChannelList.Size(); i++)
+		statistics.messagesWaitingForReassembly+=splitPacketChannelList[i]->splitPacketList.Size();
 
 	receivePacketCount++;
 
@@ -2623,9 +2642,7 @@ RakNetStatisticsStruct * const ReliabilityLayer::GetStatistics( bool includeRese
 	}
 
 	statistics.acknowlegementsPending = acknowlegements.Size();
-	statistics.messagesWaitingForReassembly = 0;
-	for (i=0; i < splitPacketChannelList.Size(); i++)
-		statistics.messagesWaitingForReassembly+=splitPacketChannelList[i]->splitPacketList.Size();
+	// messagesWaitingForReassembly is kept by HandleSocketReceiveFromConnectedPlayer
 	statistics.internalOutputQueueSize = outputQueue.Size();
 	statistics.bitsPerSecond = currentBandwidth;
 	//statistics.lossySize = lossyWindowSize == MAXIMUM_WINDOW_SIZE + 1 ? 0 : lossyWindowSize;

@@ -19,3 +19,7 @@
 
 /// Maximum (stack) size to use with _alloca before using new and delete instead.
 #define MAX_ALLOCA_STACK_ALLOCATION 1048576
+
+/// Maximum (stack) size RakPeer::HandleRPCPacket copies RPC data to with _alloca.  It runs in the user's thread from Receive,
+/// whose stack (1 MB by default on Windows) can not take MAX_ALLOCA_STACK_ALLOCATION on top of the game's own frames.
+#define MAX_RPC_ALLOCA_STACK_ALLOCATION 65536

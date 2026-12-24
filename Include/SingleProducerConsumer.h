@@ -128,10 +128,10 @@ namespace DataStructures
 		while (readPointer!=writeAheadPointer)
 		{
 			next=readPointer->next;
-			delete (char*) readPointer;
+			delete (DataPlusPtr*) readPointer;
 			readPointer=next;
 		}
-		delete (char*) readPointer;
+		delete (DataPlusPtr*) readPointer;
 	}
 
 	template <class SingleProducerConsumerType>
@@ -234,7 +234,7 @@ namespace DataStructures
 #ifdef _DEBUG
 			assert(writePointer!=readPointer);
 #endif
-			delete (char*) writePointer;
+			delete (DataPlusPtr*) writePointer;
 			writePointer=next;
 		}
 

@@ -922,10 +922,8 @@ namespace RakNet
 			var=-1.0f;
 		if (var > 1.0f)
 			var=1.0f;
-#ifdef _DEBUG
-		assert(sizeof(unsigned long)==4);
-#endif
-		Write((unsigned long)((var+1.0)*2147483648.0));
+		// 4 bytes on the wire: unsigned long is 8 bytes on 64 bit gcc/clang
+		Write((unsigned int)((var+1.0)*2147483648.0));
 	}
 
 	/// Write any integral type to a bitstream.  If the current value is different from the last value
@@ -1131,7 +1129,7 @@ namespace RakNet
 	template <>
 		inline bool BitStream::ReadCompressed(double &var)
 	{
-		unsigned long compressedFloat;
+		unsigned int compressedFloat;
 		if (Read(compressedFloat))
 		{
 			var = ((double)compressedFloat / 2147483648.0 - 1.0);

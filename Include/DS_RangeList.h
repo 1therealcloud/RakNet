@@ -93,7 +93,8 @@ namespace DataStructures
 	{
 		ranges.Clear();
 		unsigned short count;
-		out->ReadCompressed(count);
+		if (out->ReadCompressed(count)==false)
+			return false;
 		unsigned short i;
 		range_type min,max;
 		bool maxEqualToMin;
