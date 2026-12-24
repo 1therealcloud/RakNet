@@ -38,6 +38,28 @@ class PluginInterface;
 struct PlayerIDAndIndex{PlayerID playerId;unsigned index;};
 int RAK_DLL_EXPORT PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data ); // GCC requires RakPeer::PlayerIDAndIndex or it won't compile
 
+/// \internal
+/// PlayerID written by the network thread and read by the user thread
+class AtomicPlayerID
+{
+public:
+	AtomicPlayerID() : value(Pack(UNASSIGNED_PLAYER_ID)) {}
+	AtomicPlayerID& operator=( const PlayerID &playerId ) { value=Pack(playerId); return *this; }
+	operator PlayerID() const
+	{
+		const unsigned long long v=value;
+		PlayerID playerId;
+		playerId.binaryAddress=(unsigned int)(v>>16);
+		playerId.port=(unsigned short)v;
+		return playerId;
+	}
+	bool operator==( const PlayerID &right ) const { return value==Pack(right); }
+	bool operator!=( const PlayerID &right ) const { return value!=Pack(right); }
+private:
+	static unsigned long long Pack( const PlayerID &playerId ) { return ((unsigned long long)playerId.binaryAddress<<16) | playerId.port; }
+	std::atomic<unsigned long long> value;
+};
+
 /// The primary interface for RakNet, RakPeer contains all major functions for the library.
 /// See the individual functions for what the class can do.
 /// \brief The main interface for network communications
@@ -490,33 +512,35 @@ public:
 	/// \brief Holds the clock differences between systems, along with the ping
 	struct PingAndClockDifferential
 	{
-		unsigned short pingTime;
-		RakNetTime clockDifferential;
+		std::atomic<unsigned short> pingTime;
+		std::atomic<RakNetTime> clockDifferential;
 	};
 
 	/// \internal
 	/// \brief All the information representing a connected system system
 	struct RemoteSystemStruct
 	{
-		bool isActive; // Is this structure in use?
-		PlayerID playerId;  /// The remote system associated with this reliability layer
-		PlayerID myExternalPlayerId;  /// Your own IP, as reported by the remote system
+		std::atomic<bool> isActive; // Is this structure in use?
+		AtomicPlayerID playerId;  /// The remote system associated with this reliability layer
+		AtomicPlayerID myExternalPlayerId;  /// Your own IP, as reported by the remote system
 		ReliabilityLayer reliabilityLayer;  /// The reliability layer associated with this player
+		RakNetStatisticsStruct userStatistics; /// What GetStatistics returned last, only used by the user thread
 		bool weInitiatedTheConnection; /// True if we started this connection via Connect.  False if someone else connected to us.
 		PingAndClockDifferential pingAndClockDifferential[ PING_TIMES_ARRAY_SIZE ];  /// last x ping times and calculated clock differentials with it
-		int pingAndClockDifferentialWriteIndex;  /// The index we are writing into the pingAndClockDifferential circular buffer
-		unsigned short lowestPing; ///The lowest ping value encountered
+		std::atomic<int> pingAndClockDifferentialWriteIndex;  /// The index we are writing into the pingAndClockDifferential circular buffer
+		std::atomic<unsigned short> lowestPing; ///The lowest ping value encountered
 		RakNetTime nextPingTime;  /// When to next ping this player
 		RakNetTime lastReliableSend; /// When did the last reliable send occur.  Reliable sends must occur at least once every timeoutTime/2 units to notice disconnects
-		RakNet::BitStream staticData; /// static data.  This cannot be a pointer because it might be accessed in another thread.
+		RakNet::BitStream staticData; /// static data.  Only used by the user thread.
 		RakNetTime connectionTime; /// connection time, if active.
 		unsigned char AESKey[ 16 ]; /// Security key.
 		bool setAESKey; /// true if security is enabled.
 		RPCMap rpcMap; /// Mapping of RPC calls to single byte integers to save transmission bandwidth.
-		enum ConnectMode {NO_ACTION, DISCONNECT_ASAP, DISCONNECT_ASAP_SILENTLY, DISCONNECT_ON_NO_ACK, REQUESTED_CONNECTION, HANDLING_CONNECTION_REQUEST, UNVERIFIED_SENDER, SET_ENCRYPTION_ON_MULTIPLE_16_BYTE_PACKET, CONNECTED} connectMode;
+		enum ConnectMode {NO_ACTION, DISCONNECT_ASAP, DISCONNECT_ASAP_SILENTLY, DISCONNECT_ON_NO_ACK, REQUESTED_CONNECTION, HANDLING_CONNECTION_REQUEST, UNVERIFIED_SENDER, SET_ENCRYPTION_ON_MULTIPLE_16_BYTE_PACKET, CONNECTED};
+		std::atomic<ConnectMode> connectMode;
 
 		// for samp compatibility: keep three private state bytes
-		unsigned char remoteStateBytes[3];
+		std::atomic<unsigned char> remoteStateBytes[3];
 		bool authKeySent; // Set once the connection request passed the password and slot checks
 	};
 
@@ -586,14 +610,14 @@ protected:
 	std::atomic<bool> endThreads;
 	///true if the peer thread is active. 
 	std::atomic<bool> isMainLoopThreadActive;
-	bool occasionalPing;  /// Do we occasionally ping the other systems?*/
+	std::atomic<bool> occasionalPing;  /// Do we occasionally ping the other systems?*/
 	///Store the maximum number of peers allowed to connect
 	unsigned short maximumNumberOfPeers;
 	//05/02/06 Just using maximumNumberOfPeers instead
 	///Store the maximum number of peers able to connect, including reserved connection slots for pings, etc.
 	//unsigned short remoteSystemListSize;
 	///Store the maximum incoming connection allowed 
-	unsigned short maximumIncomingConnections;
+	std::atomic<unsigned short> maximumIncomingConnections;
 	///localStaticData necessary because we may not have a RemoteSystemStruct representing ourselves in the list
 	RakNet::BitStream localStaticData, offlinePingResponse;
 	///Local Player ID
@@ -632,6 +656,8 @@ protected:
 #endif
 		bufferedCommands_Mutex,
 		offlinePingResponse_Mutex,
+		incomingPassword_Mutex,
+		localStaticData_Mutex,
 		NUMBER_OF_RAKPEER_MUTEXES
 	};
 	SimpleMutex rakPeerMutexes[ NUMBER_OF_RAKPEER_MUTEXES ];
@@ -786,8 +812,8 @@ protected:
 	/// True to allow connection accepted packets from anyone.  False to only allow these packets from servers we requested a connection to.
 	bool allowConnectionResponseIPMigration;
 
-	int splitMessageProgressInterval;
-	RakNetTime unreliableTimeout;
+	std::atomic<int> splitMessageProgressInterval;
+	std::atomic<RakNetTime> unreliableTimeout;
 
 	// The packetSingleProducerConsumer transfers the packets from the network thread to the user thread. The pushedBackPacket holds packets that couldn't be processed
 	// immediately while waiting on blocked RPCs

@@ -465,10 +465,7 @@ void RakClient::SetStaticClientData( const PlayerID playerId, const char *data, 
 	int i;
 	
 	if ( playerId == UNASSIGNED_PLAYER_ID )
-	{
-		localStaticData.Reset();
-		localStaticData.Write( data, length );
-	}
+		RakPeer::SetRemoteStaticData( myPlayerId, data, length );
 	
 	else
 	{

@@ -558,11 +558,11 @@ void RakPeer::SetIncomingPassword( const char* passwordData, int passwordDataLen
 	if (passwordData==0)
 		passwordDataLength=0;
 
-	// Not threadsafe but it's not important enough to lock.  Who is going to change the password a lot during runtime?
-	// It won't overflow at least because incomingPasswordLength is an unsigned char
+	rakPeerMutexes[ incomingPassword_Mutex ].Lock();
 	if (passwordDataLength>0)
 		memcpy(incomingPassword, passwordData, passwordDataLength);
 	incomingPasswordLength=(unsigned char)passwordDataLength;
+	rakPeerMutexes[ incomingPassword_Mutex ].Unlock();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1009,6 +1009,17 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 			offset = sizeof(unsigned char);
 			ShiftIncomingTimestamp( packet->data + offset, packet->playerId );
 		}
+		if ( packet->playerIndex < maximumNumberOfPeers && remoteSystemList[ packet->playerIndex ].playerId == packet->playerId )
+		{
+			RakNet::BitStream &staticData = remoteSystemList[ packet->playerIndex ].staticData;
+			if ( packet->data[ 0 ] == ID_NEW_INCOMING_CONNECTION || packet->data[ 0 ] == ID_CONNECTION_REQUEST_ACCEPTED )
+				staticData.Reset();
+			else if ( packet->data[ 0 ] == ID_RECEIVED_STATIC_DATA )
+			{
+				staticData.Reset();
+				staticData.Write( ( char* ) packet->data + sizeof(unsigned char), packet->length - 1 );
+			}
+		}
 		if ( (unsigned char) packet->data[ 0 ] == ID_RPC_REPLY )
 		{
 			HandleRPCReplyPacket( ( char* ) packet->data, packet->length, packet->playerId );
@@ -1442,9 +1453,6 @@ bool RakPeer::IsBanned( const char *IP )
 
 	banListIndex = 0;
 
-	if ( banList.Size() == 0 )
-		return false; // Skip the mutex if possible
-
 	time = RakNet::GetTime();
 
 	banListMutex.Lock();
@@ -1698,10 +1706,12 @@ void RakPeer::SetRemoteStaticData( const PlayerID playerId, const char *data, co
 {
 	if ( playerId == myPlayerId )
 	{
+		rakPeerMutexes[ localStaticData_Mutex ].Lock();
 		localStaticData.Reset();
 
 		if ( data && length > 0 )
 			localStaticData.Write( data, length );
+		rakPeerMutexes[ localStaticData_Mutex ].Unlock();
 	}
 	else
 	{
@@ -1885,9 +1895,7 @@ unsigned int RakPeer::GetNumberOfAddresses( void )
 const char* RakPeer::PlayerIDToDottedIP( const PlayerID playerId ) const
 {
 #if !defined(_COMPATIBILITY_1)
-	in_addr in;
-	in.s_addr = playerId.binaryAddress;
-	return inet_ntoa( in );
+	return playerId.ToString( false );
 #else
 	assert(0); // Not supported
 	return 0;
@@ -2329,7 +2337,8 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 		{
 			if (remoteSystemList[ i ].isActive)
 			{
-				systemStats=remoteSystemList[ i ].reliabilityLayer.GetStatistics( true );
+				systemStats=&remoteSystemList[ i ].userStatistics;
+				remoteSystemList[ i ].reliabilityLayer.GetStatisticsSnapshot( systemStats );
 				
 				if (firstWrite==true)
 				{
@@ -2347,7 +2356,10 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 		RemoteSystemStruct * rss;
 	rss = GetRemoteSystemFromPlayerID( playerId, false, false );
 		if ( rss && endThreads==false )
-			return rss->reliabilityLayer.GetStatistics( true );
+		{
+			rss->reliabilityLayer.GetStatisticsSnapshot( &rss->userStatistics );
+			return &rss->userStatistics;
+		}
 	}	
 
 	return 0;
@@ -2507,8 +2519,12 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 		const char *password = data + sizeof(unsigned char);
 		int passwordLength = byteSize - sizeof(unsigned char);
 
-		if ( incomingPasswordLength == passwordLength &&
-			memcmp( password, incomingPassword, incomingPasswordLength ) == 0 )
+		rakPeerMutexes[ incomingPassword_Mutex ].Lock();
+		const bool passwordMatches = incomingPasswordLength == passwordLength &&
+			memcmp( password, incomingPassword, incomingPasswordLength ) == 0;
+		rakPeerMutexes[ incomingPassword_Mutex ].Unlock();
+
+		if ( passwordMatches )
 		{
 #ifndef SAMPSRV
 			// for samp compatibility: the 0.3DL server leaves connectMode for the auth key reply
@@ -2591,8 +2607,9 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, un
 //#else
 //		bitStream.Write((unsigned short)myPlayerId.port);
 //#endif
-		bitStream.Write(remoteSystem->playerId.binaryAddress);
-		bitStream.Write(remoteSystem->playerId.port);
+		const PlayerID remotePlayerId = remoteSystem->playerId;
+		bitStream.Write(remotePlayerId.binaryAddress);
+		bitStream.Write(remotePlayerId.port);
 		bitStream.Write(( PlayerIndex ) GetIndexFromPlayerID( remoteSystem->playerId, true ));
 #ifdef SAMPSRV
 		bitStream.Write((unsigned int)_uiRndSrvChallenge);
@@ -2719,7 +2736,7 @@ unsigned short RakPeer::GetNumberOfConnectionsFromIP( unsigned int binaryAddress
 
 	for ( i = 0; i < maximumNumberOfPeers; i++ )
 	{
-		if ( remoteSystemList[ i ].isActive && remoteSystemList[ i ].playerId.binaryAddress == binaryAddress &&
+		if ( remoteSystemList[ i ].isActive && PlayerID( remoteSystemList[ i ].playerId ).binaryAddress == binaryAddress &&
 			( remoteSystemList[ i ].connectMode == RemoteSystemStruct::UNVERIFIED_SENDER || remoteSystemList[ i ].remoteStateBytes[ 2 ] == 0 ) )
 			numberOfConnections++;
 	}
@@ -2745,8 +2762,8 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 		{
 			remoteSystem=remoteSystemList+i;
 			remoteSystem->rpcMap.Clear();
+			remoteSystem->connectMode=connectionMode;
 			remoteSystem->playerId = playerId;
-			remoteSystem->isActive=true; // This one line causes future incoming packets to go through the reliability layer
 			remoteSystem->reliabilityLayer.SetSplitMessageProgressInterval(splitMessageProgressInterval);
 			remoteSystem->reliabilityLayer.SetUnreliableTimeout(unreliableTimeout);
 			remoteSystem->reliabilityLayer.SetEncryptionKey( 0 );
@@ -2757,12 +2774,10 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 				remoteSystem->pingAndClockDifferential[ j ].clockDifferential = 0;
 			}
 
-			remoteSystem->connectMode=connectionMode;
 			remoteSystem->pingAndClockDifferentialWriteIndex = 0;
 			remoteSystem->lowestPing = 65535;
 			remoteSystem->nextPingTime = 0; // Ping immediately
 			remoteSystem->weInitiatedTheConnection = false;
-			remoteSystem->staticData.Reset();
 			remoteSystem->connectionTime = time;
 			remoteSystem->myExternalPlayerId = UNASSIGNED_PLAYER_ID;
 			remoteSystem->setAESKey=false;
@@ -2775,6 +2790,7 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 
 			// Reserve this reliability layer for ourselves.
 			remoteSystem->reliabilityLayer.Reset(true);
+			remoteSystem->isActive=true; // This one line causes future incoming packets to go through the reliability layer
 
 			/// Add this player to the lookup tree
 			PlayerIDAndIndex playerIDAndIndex;
@@ -3191,9 +3207,11 @@ bool RakPeer::AllowIncomingConnections(void) const
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::SendStaticDataInternal( const PlayerID target, bool performImmediate )
 {
-	RakNet::BitStream reply( sizeof(unsigned char) + localStaticData.GetNumberOfBytesUsed() );
+	RakNet::BitStream reply;
 	reply.Write( (unsigned char) ID_RECEIVED_STATIC_DATA );
+	rakPeerMutexes[ localStaticData_Mutex ].Lock();
 	reply.Write( (char*)localStaticData.GetData(), localStaticData.GetNumberOfBytesUsed() );
+	rakPeerMutexes[ localStaticData_Mutex ].Unlock();
 
 	if (performImmediate)
 	{
@@ -4110,8 +4128,8 @@ bool RakPeer::RunUpdateCycle( void )
 #endif
 					// Some kind of critical error
 					// peer->isRecvfromThreadActive=false;
+					// Disconnect would wait for this thread to end
 					endThreads = true;
-					Disconnect( 0, 0 );
 					return false;
 				}
 
@@ -4120,7 +4138,6 @@ bool RakPeer::RunUpdateCycle( void )
 			{
 				// isRecvfromThreadActive=false;
 				endThreads = true;
-				Disconnect( 0 );
 				return false;
 			}
 #endif
@@ -4626,9 +4643,7 @@ bool RakPeer::RunUpdateCycle( void )
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_RECEIVED_STATIC_DATA )
 					{
-						remoteSystem->staticData.Reset();
-						remoteSystem->staticData.Write( ( char* ) data + sizeof(unsigned char), byteSize - 1 );
-
+						// ReceiveIgnoreRPC stores it, in the user thread
 						// Inform game server code that we got static data
 						packet=AllocPacket(byteSize, data);
 						packet->bitSize = bitSize;

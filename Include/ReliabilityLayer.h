@@ -40,6 +40,8 @@
 #include "DS_OrderedList.h"
 #include "DS_RangeList.h"
 #include "DS_BPlusTree.h"
+#include "SimpleMutex.h"
+#include <atomic>
 
 class PluginInterface;
 
@@ -150,6 +152,9 @@ public:
 	/// Get Statistics
 	/// \return A pointer to a static struct, filled out with current statistical information.
 	RakNetStatisticsStruct * const GetStatistics( bool includeResendListDataSize );
+
+	/// Copy of the statistics for the user thread, at most 100 ms old
+	void GetStatisticsSnapshot( RakNetStatisticsStruct *output );
 
 	///Are we waiting for any data to be sent out or be processed by the player?
 	bool IsDataWaiting(void);
@@ -283,8 +288,8 @@ private:
 	DataStructures::Queue<InternalPacket*> outputQueue;
 	DataStructures::RangeList<MessageNumberType> acknowlegements;
 	RakNetTimeNS nextAckTime;
-	int splitMessageProgressInterval;
-	RakNetTimeNS unreliableTimeout;
+	std::atomic<int> splitMessageProgressInterval;
+	std::atomic<RakNetTimeNS> unreliableTimeout;
 	
 	DataStructures::BPlusTree<MessageNumberType, InternalPacket*, RESEND_TREE_ORDER> resendList;
 	DataStructures::Queue<InternalPacket*> resendQueue;
@@ -306,12 +311,15 @@ private:
 	// unsigned int lastPacketSendTime,retransmittedFrames, sentPackets, sentFrames, receivedPacketsCount, bytesSent, bytesReceived,lastPacketReceivedTime;
 	RakNetTime ping;
 	SplitPacketIdType splitPacketId;
-	RakNetTime timeoutTime; // How long to wait in MS before timing someone out
+	std::atomic<RakNetTime> timeoutTime; // How long to wait in MS before timing someone out
 	//int MAX_AVERAGE_PACKETS_PER_SECOND; // Name says it all
 //	int RECEIVED_PACKET_LOG_LENGTH, requestedReceivedPacketLogLength; // How big the receivedPackets array is
 //	unsigned int *receivedPackets;
 	unsigned int blockWindowIncreaseUntilTime;
-	RakNetStatisticsStruct statistics;
+	RakNetStatisticsStruct statistics, statisticsSnapshot;
+	SimpleMutex statisticsSnapshotMutex;
+	RakNetTimeNS nextStatisticsSnapshotTime;
+	void UpdateStatisticsSnapshot( void );
 	unsigned int reliabilitySizeInBits;
 
 	/// Memory-efficient receivedPackets algorithm:

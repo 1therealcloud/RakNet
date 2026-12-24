@@ -204,6 +204,10 @@ void ReliabilityLayer::InitializeVariables( void )
 	statistics.field_11C = RakNet::GetTime();
 	statistics.field_120 = 0;
 	statistics.field_124 = 0;
+	nextStatisticsSnapshotTime = 0;
+	statisticsSnapshotMutex.Lock();
+	statisticsSnapshot = statistics;
+	statisticsSnapshotMutex.Unlock();
 	reliabilitySizeInBits = 4;
 	splitPacketId = 0;
 	messageNumber = 0;
@@ -1123,6 +1127,12 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 	// unsigned resendListSize;
 	bool reliableDataSent;
 	UpdateThreadedMemory();
+
+	if (time >= nextStatisticsSnapshotTime)
+	{
+		nextStatisticsSnapshotTime=time+100000;
+		UpdateStatisticsSnapshot();
+	}
 
 	// Due to thread vagarities and the way I store the time to avoid slow calls to RakNet::GetTime
 	// time may be less than lastAck
@@ -2677,6 +2687,23 @@ RakNetStatisticsStruct * const ReliabilityLayer::GetStatistics( bool includeRese
 		statistics.messagesOnResendQueue = 0;
 
 	return &statistics;
+}
+
+//-------------------------------------------------------------------------------------------------------
+void ReliabilityLayer::UpdateStatisticsSnapshot( void )
+{
+	GetStatistics( false );
+	statisticsSnapshotMutex.Lock();
+	statisticsSnapshot = statistics;
+	statisticsSnapshotMutex.Unlock();
+}
+
+//-------------------------------------------------------------------------------------------------------
+void ReliabilityLayer::GetStatisticsSnapshot( RakNetStatisticsStruct *output )
+{
+	statisticsSnapshotMutex.Lock();
+	*output = statisticsSnapshot;
+	statisticsSnapshotMutex.Unlock();
 }
 
 //-------------------------------------------------------------------------------------------------------

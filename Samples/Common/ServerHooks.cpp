@@ -128,8 +128,9 @@ void CheckAuthKeyReply( const char *data, int length, PlayerID playerId )
 
 	RakNet::BitStream output;
 	output.Write( ( unsigned char ) ID_CONNECTION_REQUEST_ACCEPTED );
-	output.Write( remoteSystem->playerId.binaryAddress );
-	output.Write( remoteSystem->playerId.port );
+	const PlayerID remotePlayerId = remoteSystem->playerId;
+	output.Write( remotePlayerId.binaryAddress );
+	output.Write( remotePlayerId.port );
 	output.Write( ( PlayerIndex ) hookedServer->GetIndexFromPlayerID( playerId ) );
 	output.Write( _uiRndSrvChallenge );
 	hookedServer->Send( &output, SYSTEM_PRIORITY, RELIABLE, 0, playerId, false );
