@@ -1613,7 +1613,8 @@ bool ReliabilityLayer::IsDataWaiting(void)
 			return true;
 	}
 
-	return acknowlegements.Size() > 0 || resendList.IsEmpty()==false || outputQueue.Size() > 0 || orderingList.Size() > 0 || splitPacketChannelList.Size() > 0;
+	// Incomplete incoming data does not count, it may never complete
+	return acknowlegements.Size() > 0 || resendList.IsEmpty()==false || outputQueue.Size() > 0;
 }
 
 bool ReliabilityLayer::AreAcksWaiting(void)
