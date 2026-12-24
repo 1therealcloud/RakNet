@@ -3923,6 +3923,17 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		}
 		else if (rss!=0)
 		{
+			// Our reply was lost, send it again
+			if (rss->connectMode==RakPeer::RemoteSystemStruct::UNVERIFIED_SENDER)
+			{
+				unsigned char c[2];
+				c[0] = ID_OPEN_CONNECTION_REPLY;
+				c[1] = 0; // Pad, some routers apparently block 1 byte packets
+
+				SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (char*)&c, 2, playerId.binaryAddress, playerId.port );
+				return;
+			}
+
 			// If this is an existing connection, and they are already fully connected (not in progress), reply with connection attempt failed
 			if (rss->connectMode==RakPeer::RemoteSystemStruct::CONNECTED ||
 				rss->connectMode==RakPeer::RemoteSystemStruct::DISCONNECT_ASAP ||
