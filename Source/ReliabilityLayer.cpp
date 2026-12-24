@@ -1901,6 +1901,7 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	// Remove accessing undefined memory error
 	memset( internalPacket, 255, sizeof( InternalPacket ) );
 #endif
+	internalPacket->priority = HIGH_PRIORITY; // Not sent over the network
 
 	internalPacket->creationTime = time;
 

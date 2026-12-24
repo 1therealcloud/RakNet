@@ -177,7 +177,6 @@ namespace DataStructures
 			if (root->size==0)
 			{
 				pagePool.Release(root);
-				memset(root,0,sizeof(root));
 				root=0;
 				leftmostLeaf=0;
 			}
@@ -194,7 +193,6 @@ namespace DataStructures
 			Page<KeyType, DataType, order> *oldRoot=root;
 			root=root->children[0];
 			pagePool.Release(oldRoot);
-			memset(oldRoot,0,sizeof(root));
 		}		
 	
 		return true;
@@ -448,7 +446,6 @@ namespace DataStructures
 
 			// Free the source node
 			pagePool.Release(source);
-			memset(source,0,sizeof(root));
 
 			// Return underflow or not of parent.
 			return cur->size < order/2;
@@ -481,7 +478,7 @@ namespace DataStructures
 			cur->keys[i]=cur->keys[i+1];
 		if (cur->isLeaf)
 		{
-			for (i=0; i < cur->size; i++)
+			for (i=0; i < cur->size-1; i++)
 				cur->data[i]=cur->data[i+1];
 		}
 		else
@@ -939,7 +936,6 @@ namespace DataStructures
 					queue.Push(ptr->children[i]);
 			}			
 			pagePool.Release(ptr);
-			memset(ptr,0,sizeof(root));
 		};
 	}
 	template<class KeyType, class DataType, int order>
