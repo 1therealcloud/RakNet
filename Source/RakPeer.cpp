@@ -1316,11 +1316,11 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 	unsigned index;
 	RakNetTime time = RakNet::GetTime();
 
-	// for samp compatibility: the local host is never banned
-	if ( strcmp( IP, "127.0.0.1" ) == 0 )
+	if ( IP == 0 || IP[ 0 ] == 0 || strlen( IP ) > 15 )
 		return ;
 
-	if ( IP == 0 || IP[ 0 ] == 0 || strlen( IP ) > 15 )
+	// for samp compatibility: the local host is never banned
+	if ( strcmp( IP, "127.0.0.1" ) == 0 )
 		return ;
 
 	// If this guy is already in the ban list, do nothing
@@ -2917,7 +2917,7 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
         return false;
 
     RPCNode *node = rpcMap.GetNodeFromIndex( rpcIndex );
-    if ( node == 0 )
+    if ( node == 0 || node->staticFunctionPointer == 0 )
         return false;
 
     if ( rpcParms.numberOfBitsOfData == 0 )
@@ -3427,8 +3427,8 @@ bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority 
 		{
 			// Send may split the packet and thus deallocate data.  Don't assume data is valid if we use the callerAllocationData
 			bool useData = useCallerDataAllocation && callerDataAllocationUsed==false && sendListIndex+1==sendListSize;
-			remoteSystemList[sendList[sendListIndex]].reliabilityLayer.Send( data, numberOfBitsToSend, priority, reliability, orderingChannel, useData==false, MTUSize, currentTime );
-			if (useData)
+			bool sent = remoteSystemList[sendList[sendListIndex]].reliabilityLayer.Send( data, numberOfBitsToSend, priority, reliability, orderingChannel, useData==false, MTUSize, currentTime );
+			if (useData && sent)
 				callerDataAllocationUsed=true;
 		}
 

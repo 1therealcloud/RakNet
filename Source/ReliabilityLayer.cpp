@@ -976,7 +976,7 @@ bool ReliabilityLayer::Send( char *data, int numberOfBitsToSend, PacketPriority 
 	if ( reliability > RELIABLE_SEQUENCED || reliability < 0 )
 		reliability = RELIABLE;
 
-	if ( priority > NUMBER_OF_PRIORITIES || priority < 0 )
+	if ( priority >= NUMBER_OF_PRIORITIES || priority < 0 )
 		priority = HIGH_PRIORITY;
 
 	if ( orderingChannel >= NUMBER_OF_ORDERED_STREAMS )
@@ -1156,7 +1156,7 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 				dt->length = updateBitStream.GetNumberOfBytesUsed();
 				dt->sendTime = time + (RakNetTimeNS)minExtraPing*1000;
 				if (extraPingVariance > 0)
-					dt->sendTime += ( randomMT() % (int)extraPingVariance );
+					dt->sendTime += (RakNetTimeNS)( randomMT() % (int)extraPingVariance )*1000;
 				delayList.Insert( dt );
 			}
 			else

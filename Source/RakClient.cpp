@@ -568,6 +568,9 @@ void RakClient::AdvertiseSystem( const char *host, unsigned short remotePort, co
 
 RakNetStatisticsStruct* const RakClient::GetStatistics( void )
 {
+	if ( remoteSystemList == 0 )
+		return 0;
+
 	return RakPeer::GetStatistics( remoteSystemList[ 0 ].playerId );
 }
 
