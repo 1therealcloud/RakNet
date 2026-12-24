@@ -2836,9 +2836,8 @@ bool RakPeer::RPCDirect( char* uniqueID, const char *data, unsigned int bitLengt
 	else
 		outgoingBitStream.WriteCompressed( ( unsigned int ) 0 );
 
-	SendImmediate( (char*)outgoingBitStream.GetData(), outgoingBitStream.GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, false, false, RakNet::GetTimeNS() );
-
-	return true;
+	// SendImmediate is only safe in the network thread
+	return Send( &outgoingBitStream, priority, reliability, orderingChannel, playerId, broadcast );
 }
 
 // 0x3e8f0
@@ -3324,9 +3323,8 @@ void RakPeer::SendBuffered( const char *data, int numberOfBitsToSend, PacketPrio
 
 	BufferedCommandStruct *bcs;
 
-#ifdef _RAKNET_THREADSAFE
+	// The server also sends from the network thread, in CheckAuthKeyReply
 	rakPeerMutexes[bufferedCommands_Mutex].Lock();
-#endif
 	bcs=bufferedCommands.WriteLock();
 	bcs->data = new char[BITS_TO_BYTES(numberOfBitsToSend)]; // Making a copy doesn't lose efficiency because I tell the reliability layer to use this allocation for its own copy
 #ifdef _DEBUG
@@ -3343,9 +3341,7 @@ void RakPeer::SendBuffered( const char *data, int numberOfBitsToSend, PacketPrio
 	bcs->command=BufferedCommandStruct::BCS_SEND;
 	bufferedCommands.WriteUnlock();
 
-#ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[bufferedCommands_Mutex].Unlock();
-#endif
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool useCallerDataAllocation, RakNetTimeNS currentTime )

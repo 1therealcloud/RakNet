@@ -111,7 +111,8 @@ bool RakServer::Send( RakNet::BitStream *bitStream, PacketPriority priority, Pac
 bool RakServer::SendImmediate( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast )
 {
 	// 0x45AB10 reads bit count and data pointer, then calls 0x453AC0.
-	return RakPeer::SendImmediate((char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, broadcast, false, RakNet::GetTimeNS());
+	// SendImmediate is only safe in the network thread
+	return RakPeer::Send(bitStream, priority, reliability, orderingChannel, playerId, broadcast);
 }
 
 Packet* RakServer::Receive( void )

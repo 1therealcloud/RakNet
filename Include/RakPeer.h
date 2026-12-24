@@ -20,6 +20,7 @@
 
 #include "Export.h"
 #include "RakPeerInterface.h"
+#include <atomic>
 #include "ReliabilityLayer.h"
 #include "RPCNode.h"
 #include "RSACrypt.h"
@@ -582,9 +583,9 @@ protected:
 	bool SetupIOCompletionPortSocket( int index );
 #endif
 	///Set this to true to terminate the Peer thread execution 
-	volatile bool endThreads;
+	std::atomic<bool> endThreads;
 	///true if the peer thread is active. 
-	volatile bool isMainLoopThreadActive;
+	std::atomic<bool> isMainLoopThreadActive;
 	bool occasionalPing;  /// Do we occasionally ping the other systems?*/
 	///Store the maximum number of peers allowed to connect
 	unsigned short maximumNumberOfPeers;
@@ -627,9 +628,9 @@ protected:
 #ifdef _RAKNET_THREADSAFE
 		transferToPacketQueue_Mutex,
 		packetPool_Mutex,
-		bufferedCommands_Mutex,
 		requestedConnectionList_Mutex,
 #endif
+		bufferedCommands_Mutex,
 		offlinePingResponse_Mutex,
 		NUMBER_OF_RAKPEER_MUTEXES
 	};
