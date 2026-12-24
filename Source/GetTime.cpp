@@ -25,6 +25,7 @@
 #include <unistd.h>
 #else
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -33,6 +34,15 @@ static bool initialized=false;
 static LARGE_INTEGER yo;
 #else
 static timeval initialTime;
+
+// gettimeofday jumps when the system clock is set, which times out every connection
+static void GetMonotonicTime( timeval *tv )
+{
+	timespec ts;
+	clock_gettime( CLOCK_MONOTONIC, &ts );
+	tv->tv_sec = ts.tv_sec;
+	tv->tv_usec = ts.tv_nsec / 1000;
+}
 #endif
 
 RakNetTime RakNet::GetTime( void )
@@ -46,7 +56,7 @@ RakNetTime RakNet::GetTime( void )
 		// It gives the wrong value since 2^10 is not 1000
 	//	counts = yo.QuadPart;// / 1000;
 #else
-		gettimeofday( &initialTime, 0 );
+		GetMonotonicTime( &initialTime );
 #endif
 		
 		initialized = true;
@@ -60,7 +70,7 @@ RakNetTime RakNet::GetTime( void )
 	return (RakNetTime)(PerfVal.QuadPart*1000 / yo.QuadPart);
 #else
 	timeval tp;
-	gettimeofday( &tp, 0 );
+	GetMonotonicTime( &tp );
 	
 	// Seconds to ms and microseconds to ms
 	return ( tp.tv_sec - initialTime.tv_sec ) * 1000 + ( tp.tv_usec - initialTime.tv_usec ) / 1000;
@@ -80,7 +90,7 @@ RakNetTimeNS RakNet::GetTimeNS( void )
 		// It gives the wrong value since 2^10 is not 1000
 		//	counts = yo.QuadPart;// / 1000;
 #else
-		gettimeofday( &initialTime, 0 );
+		GetMonotonicTime( &initialTime );
 #endif
 
 		initialized = true;
@@ -99,7 +109,7 @@ RakNetTimeNS RakNet::GetTimeNS( void )
 
 #else
 	timeval tp;
-	gettimeofday( &tp, 0 );
+	GetMonotonicTime( &tp );
 
 	return ( tp.tv_sec - initialTime.tv_sec ) * (RakNetTimeNS) 1000000 + ( tp.tv_usec - initialTime.tv_usec );
 
