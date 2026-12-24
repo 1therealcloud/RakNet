@@ -460,6 +460,13 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	{
 		*errorCode = 0;
 
+#ifdef _WIN32
+		// Port unreachable or an oversized datagram, there may be more to read
+		int socketError = WSAGetLastError();
+		if ( socketError == WSAECONNRESET || socketError == WSAEMSGSIZE )
+			return 1;
+#endif
+
 #if defined(_WIN32) && !defined(_COMPATIBILITY_1) && defined(_DEBUG)
 
 		DWORD dwIOError = WSAGetLastError();
