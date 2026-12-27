@@ -19,9 +19,9 @@ The client and the server are one source tree. Server-only code is under
 Unlike stock RakNet, this RakNet is not stand-alone, because part of the SA-MP
 protocol lives in the game code:
 
-- The client encodes every datagram (`DatagramEncryption.h`). The game has to
-  call `SetDatagramPort(serverPort)` before it connects. The server answers
-  with `ID_AUTH_KEY`, and the game has to send back the reply.
+- The client encodes every datagram (`DatagramEncryption.h`) with the port of
+  the server it connects to. The server answers with `ID_AUTH_KEY`, and the
+  game has to send back the reply.
 - A `SAMPSRV` build needs these from the server code: the server.cfg limits
   (`GetMessageHoleLimit`, `GetMessagesLimit`, `GetAcksLimit`, `GetPlayerTimeout`,
   `GetUseConnectionCookies`, `GetConnectionCookieLogging`, `GetMinConnectionTime`),

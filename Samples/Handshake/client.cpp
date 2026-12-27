@@ -1,5 +1,4 @@
 #include "BitStream.h"
-#include "DatagramEncryption.h"
 #include "PacketEnumerations.h"
 #include "RakClientInterface.h"
 #include "RakNetworkFactory.h"
@@ -75,8 +74,6 @@ int main( int argc, char **argv )
 		printf( "Usage: HandshakeClient [host] [port]\n" );
 		return 1;
 	}
-
-	SetDatagramPort( port );
 
 	RakClientInterface *client = RakNetworkFactory::GetRakClientInterface();
 	if ( !client->Connect( host, port, 0, 0, 5 ) )
