@@ -417,13 +417,10 @@ bool RakPeer::Connect( const char* host, unsigned short remotePort, char* passwo
 	if (passwordData==0)
 		passwordDataLength=0;
 
-	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
-	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
-	{
-		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-		if (host==0)
-			return false;
-	}
+	// An address stays as it is
+	host = SocketLayer::Instance()->DomainNameToIP( host );
+	if (host==0)
+		return false;
 
 	// Connecting to ourselves in the same instance of the program?
 	if ( ( strcmp( host, "127.0.0.1" ) == 0 || strcmp( host, "0.0.0.0" ) == 0 ) && remotePort == myPlayerId.port )
@@ -1287,13 +1284,9 @@ void RakPeer::Ping( const char* host, unsigned short remotePort, bool onlyReplyO
 	if ( host == 0 )
 		return;
 
-	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
-	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
-	{
-		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-		if (host==0)
-			return;
-	}
+	host = SocketLayer::Instance()->DomainNameToIP( host );
+	if (host==0)
+		return;
 
 	PlayerID playerId;
 	IPToPlayerID( host, remotePort, &playerId );
@@ -1680,13 +1673,9 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 	assert(dataLength <= MAX_OFFLINE_DATA_LENGTH);
 	assert(dataLength>=0);
 
-	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
-	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
-	{
-		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-		if (host==0)
-			return;
-	}
+	host = SocketLayer::Instance()->DomainNameToIP( host );
+	if (host==0)
+		return;
 
 	PlayerID playerId;
 	IPToPlayerID( host, remotePort, &playerId );

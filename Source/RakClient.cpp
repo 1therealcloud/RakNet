@@ -46,11 +46,6 @@ bool RakClient::Connect( const char* host, unsigned short serverPort, unsigned s
 	
 	RakPeer::Initialize( 1, clientPort, threadSleepTimer );
 	
-	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
-	{
-		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-	}
-	
 	unsigned i;
 	
 	for ( i = 0; i < 32; i++ )
