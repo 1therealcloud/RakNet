@@ -651,7 +651,7 @@ protected:
 	pthread_t
 #endif
 		processPacketsThreadHandle, recvfromThreadHandle;
-	std::mutex incomingQueueMutex, banListMutex;
+	std::mutex banListMutex;
 
 	/// @brief Automatic Variable Synchronization Mechanism
 	/// automatic variable synchronization takes a primary and secondary identifier
