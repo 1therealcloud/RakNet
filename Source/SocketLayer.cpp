@@ -34,7 +34,7 @@ typedef int socklen_t;
 #else
 #include <unistd.h>
 #include <fcntl.h>
-#include <sys/select.h>
+#include <poll.h>
 #define closesocket close
 #endif
 
@@ -386,27 +386,33 @@ void SocketLayer::Wake( const SOCKET wakeSocket )
 
 void SocketLayer::WaitForData( const SOCKET s, const SOCKET wakeSocket, int ms )
 {
+#ifdef _WIN32
 	fd_set readSet;
 	FD_ZERO( &readSet );
 	FD_SET( s, &readSet );
-	SOCKET highest = s;
 	if ( wakeSocket != INVALID_SOCKET )
-	{
 		FD_SET( wakeSocket, &readSet );
-		if ( wakeSocket > highest )
-			highest = wakeSocket;
-	}
 	timeval timeout;
 	timeout.tv_sec = ms / 1000;
 	timeout.tv_usec = ( ms % 1000 ) * 1000;
 
-	if ( select( (int) highest + 1, &readSet, 0, 0, &timeout ) == SOCKET_ERROR )
+	const bool failed = select( 0, &readSet, 0, 0, &timeout ) == SOCKET_ERROR;
+	const bool woken = failed == false && wakeSocket != INVALID_SOCKET && FD_ISSET( wakeSocket, &readSet );
+#else
+	// An fd_set has no room for a descriptor over 1023. A negative one is skipped
+	pollfd sockets[ 2 ] = { { s, POLLIN, 0 }, { wakeSocket, POLLIN, 0 } };
+
+	const bool failed = poll( sockets, 2, ms ) == SOCKET_ERROR;
+	const bool woken = failed == false && sockets[ 1 ].revents != 0;
+#endif
+
+	if ( failed )
 	{
 		std::this_thread::sleep_for( std::chrono::milliseconds( ms ) );
 		return;
 	}
 
-	if ( wakeSocket != INVALID_SOCKET && FD_ISSET( wakeSocket, &readSet ) )
+	if ( woken )
 	{
 		char c[ 8 ];
 		while ( recv( wakeSocket, c, sizeof( c ), 0 ) > 0 )
