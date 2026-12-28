@@ -3745,10 +3745,8 @@ void* UpdateNetworkLoop( void* arguments )
 {
 	RakPeer * rakPeer = ( RakPeer * ) arguments;
 
-#ifdef _WIN32
 	if ( rakPeer->threadSleepTimer <= 0 )
 		rakPeer->threadSleepTimer = 1;
-#endif
 
 #ifdef _RAKNET_THREADSAFE
 	#pragma message("-- RakNet: _RAKNET_THREADSAFE defined.  Safe to use multiple threads on the same instance of RakPeer (Slow!). --")
