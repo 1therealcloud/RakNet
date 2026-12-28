@@ -22,7 +22,6 @@
 #include "PacketPriority.h"
 #include "BitStream.h"
 #include "InternalPacket.h"
-#include "InternalPacketPool.h"
 #include "RakNetStatistics.h"
 #include "RangeList.h"
 #include <atomic>

@@ -20,6 +20,8 @@
 
 #include "PacketPriority.h"
 #include "NetworkTypes.h"
+#include <assert.h>
+#include <vector>
 
 
 /// This is the counter used for holding ordered packet numbers, so we can detect out-of-order packets.  It should be large enough that if the variables
@@ -70,6 +72,72 @@ struct InternalPacket
 	unsigned char *data;
 	/// For checking packetloss at a particular send rate
 	unsigned histogramMarker;
+};
+
+/// Handles of a pool of InternalPacket pointers.  This is only here for efficiency.
+class InternalPacketPool
+{
+
+public:
+	/// Constructor	
+	InternalPacketPool()
+	{
+		// Speed things up by not reallocating at runtime when a mutex is locked.
+		pool.reserve( 64 );
+
+		for ( unsigned i = 0; i < 64; i++ )
+			pool.push_back( new InternalPacket );
+	}
+
+	/// Destructor	
+	~InternalPacketPool()
+	{
+		ClearPool();
+	}
+
+	/// Get an InternalPacket pointer.  Will either allocate a new one or return one from the pool
+	/// \return An InternalPacket pointer.
+	InternalPacket* GetPointer( void )
+	{
+		if ( pool.empty() )
+			return new InternalPacket;
+
+		InternalPacket *p = pool.back();
+		pool.pop_back();
+		return p;
+	}
+
+	/// Return an InternalPacket pointer to the pool.
+	/// \param[in] p A pointer to an InternalPacket you no longer need.
+	void ReleasePointer( InternalPacket *p )
+	{
+		if ( p == 0 )
+		{
+			// Releasing a null pointer?
+#ifdef _DEBUG
+			assert( 0 );
+#endif
+			return;
+		}
+
+#ifdef _DEBUG
+		p->data=0;
+#endif
+		pool.push_back( p );
+	}
+
+	// Delete all InternalPacket pointers in the pool.	
+	void ClearPool( void )
+	{
+		for ( InternalPacket *p : pool )
+			delete p;
+
+		pool.clear();
+	}
+
+private:
+	/// Unused internal packets
+	std::vector<InternalPacket*> pool;
 };
 
 #endif
