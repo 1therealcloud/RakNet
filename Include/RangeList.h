@@ -78,6 +78,7 @@ namespace DataStructures
 		unsigned short i;
 		range_type min,max;
 		bool maxEqualToMin;
+		unsigned long long valuesLeft=(unsigned long long)(range_type)-1+1; // The sender's ranges don't overlap, so there can't be more than all the values
 
 		for (i=0; i < count; i++)
 		{
@@ -93,6 +94,10 @@ namespace DataStructures
 			}
 			else
 				max=min;
+
+			if ((unsigned long long)(max-min)+1>valuesLeft)
+				return false;
+			valuesLeft-=(unsigned long long)(max-min)+1;
 
 			ranges.push_back(RangeNode<range_type>(min,max));
 		}
