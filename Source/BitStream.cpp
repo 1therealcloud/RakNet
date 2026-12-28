@@ -104,7 +104,6 @@ BitStream::BitStream( unsigned char* _data, unsigned int lengthInBytes, bool _co
 		data = ( unsigned char* ) _data;
 }
 
-// for samp compatibility
 BitStream::BitStream( char* _dataC, unsigned int lengthInBytes, bool _copyData )
 {
 	unsigned char* _data = reinterpret_cast<unsigned char*>(_dataC);

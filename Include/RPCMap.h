@@ -46,7 +46,7 @@ struct RAK_DLL_EXPORT RPCNode
 
 /// \ingroup RAKNET_RPC 
 /// \internal
-/// \brief RPC dispatch table for samp compatibility.
+/// \brief RPC dispatch table.
 ///
 /// Handlers are indexed by a one-byte RPC id.
 struct RAK_DLL_EXPORT RPCMap

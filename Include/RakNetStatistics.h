@@ -30,7 +30,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	unsigned messageSendBuffer[ NUMBER_OF_PRIORITIES ];
 	unsigned messagesSent[ NUMBER_OF_PRIORITIES ];
 
-	// for samp compatibility: number of reliable messages sent (high, medium, low priority)
+	// Number of reliable messages sent (high, medium, low priority)
 	unsigned reliableMessagesSent[ NUMBER_OF_PRIORITIES ];
 
 	unsigned long long messageDataBitsSent[ NUMBER_OF_PRIORITIES ];
@@ -69,7 +69,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	double bitsPerSecond;
 	RakNetTime connectionStartTime;
 
-	// for samp compatibility: private statistics state
+	// Private statistics state
 	RakNetTime field_110;
 	unsigned field_114;
 	unsigned field_118;
@@ -77,7 +77,6 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	unsigned field_120;
 	unsigned field_124;
 
-	// for samp compatibility: nothing is returned
 	void operator +=(const RakNetStatisticsStruct& other)
 	{
 		unsigned i;
@@ -132,7 +131,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 /// 0 low
 /// 1 medium 
 /// 2 high 
-/// 4 SA-MP client detail (0.3.DL-R1 native mode)
+/// 4 SA-MP client detail
 void StatisticsToString( RakNetStatisticsStruct *s, char *buffer, int verbosityLevel );
 
 #endif

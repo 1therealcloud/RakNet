@@ -62,7 +62,6 @@ namespace RakNet
 		/// \param[in] _copyData true or false to make a copy of \a _data or not.
 		BitStream( unsigned char* _data, unsigned int lengthInBytes, bool _copyData );
 
-		// for samp compatibility
 		BitStream( char* _dataC, unsigned int lengthInBytes, bool _copyData );
 		
 		/// Destructor 
@@ -570,7 +569,6 @@ namespace RakNet
 			bool ReadCompressedDelta(bool &var);
 #endif
 	public:
-		// for samp compatibility: redirect out-of-line entrypoints
 		/// Assume the input source points to a native type, compress and write it.
 		void WriteCompressed( const unsigned char* input,	const int size, const bool unsignedData );
 		
@@ -1283,7 +1281,6 @@ namespace RakNet
 			y=0.0;
 		else
 		{
-			// for samp compatibility
 			ReadCompressed(cy);
 			y=cy;
 		}

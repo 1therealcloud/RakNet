@@ -42,7 +42,7 @@ typedef int socklen_t;
 #pragma warning( push )
 #endif
 
-// for samp compatibility: the client encodes every datagram here before it is sent,
+// The client encodes every datagram here before it is sent,
 // the server decodes every datagram here before it is processed.
 // A byte more is for the checksum
 #define DATAGRAM_BUFFER_SIZE ( MAXIMUM_MTU_SIZE + 1 )
@@ -194,8 +194,7 @@ const char* SocketLayer::DomainNameToIP( const char *domainName )
 }
 
 #ifdef SAMPSRV
-// for samp compatibility: queries and the datagram decoding are in the server code.
-// ProcessQueryPacket is named as in 0.2X; the DecodeDatagram name is ours.
+// Queries and the datagram decoding are in the server code.
 int ProcessQueryPacket(unsigned int binaryAddress, unsigned short port, char *data, int length, SOCKET s);
 int DecodeDatagram(unsigned char *output, const char *data, int *length);
 #endif
@@ -232,11 +231,11 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer )
 	{
 		unsigned short portnum;
 		portnum = ntohs( sa.sin_port );
-		// for samp compatibility: an empty datagram is skipped, not an error
+		// An empty datagram is skipped, not an error
 		if ( len > 0 )
 		{
 #ifdef SAMPSRV
-			// for samp compatibility: query packets are not encoded
+			// Query packets are not encoded
 			if ( ProcessQueryPacket( sa.sin_addr.s_addr, portnum, (char*)data, len, s ) )
 				return 1;
 
@@ -351,7 +350,7 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 	sa.sin_family = AF_INET;
 
 #ifndef SAMPSRV
-	// for samp compatibility: every datagram goes out encoded
+	// Every datagram goes out encoded
 	unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
 	if ( length >= DATAGRAM_BUFFER_SIZE )
 		return -1;
@@ -359,7 +358,7 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 
 	len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 #else
-	// for samp compatibility: the server sends its datagrams as they are
+	// The server sends its datagrams as they are
 	len = sendto( s, data, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 #endif
 

@@ -149,7 +149,6 @@ public:
 	/// Register a C or static member function as available for calling as a remote procedure call
 	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] functionPointer(...) The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
-	// for samp compatibility
 	virtual void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )=0;
 
 	/// \ingroup RAKNET_RPC
@@ -452,7 +451,7 @@ public:
 	virtual RakNetStatisticsStruct * const GetStatistics( const PlayerID playerId )=0;
 
 	// --------------------------------------------------------------------------------------------EVERYTHING AFTER THIS COMMENT IS FOR INTERNAL USE ONLY--------------------------------------------------------------------------------------------
-	// Descriptive recovery name; the native interface has this slot before GetRPCMap.
+	// Returns timestamp - clock differential.
 	virtual RakNetTime AdjustTimestamp( const PlayerID playerId, RakNetTime timestamp )=0;
 
 	/// \internal

@@ -105,7 +105,6 @@ bool RakServer::Send( RakNet::BitStream *bitStream, PacketPriority priority, Pac
 
 bool RakServer::SendImmediate( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast )
 {
-	// 0x45AB10 reads bit count and data pointer, then calls 0x453AC0.
 	// SendImmediate is only safe in the network thread
 	return RakPeer::Send(bitStream, priority, reliability, orderingChannel, playerId, broadcast);
 }
@@ -242,7 +241,6 @@ bool RakServer::DeleteCompressionLayer( bool inputLayer )
 	return RakPeer::DeleteCompressionLayer( inputLayer );
 }
 
-// for samp compatibility
 void RakServer::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
 {
 	RakPeer::RegisterAsRemoteProcedureCall( uniqueID, functionPointer );
@@ -271,11 +269,9 @@ bool RakServer::RPC( char* uniqueID, RakNet::BitStream *parameters, PacketPriori
 
 bool RakServer::RPCDirect( char* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
-	// 0x42ae0
 	return RakPeer::RPCDirect( uniqueID, parameters, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, networkID, replyFromTarget );
 }
 
-// for samp compatibility
 bool RakServer::RPC( char* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp )
 {
 	return RakPeer::RPC( uniqueID, parameters, priority, reliability, orderingChannel, playerId, broadcast, shiftTimestamp, UNASSIGNED_NETWORK_ID, 0 );
@@ -283,7 +279,6 @@ bool RakServer::RPC( char* uniqueID, RakNet::BitStream *parameters, PacketPriori
 
 RakPeer::RemoteSystemStruct* RakServer::GetRemoteSystemFromPlayerID( const PlayerID playerId )
 {
-	// 0x45A470 forwards with (false, false).
 	return RakPeer::GetRemoteSystemFromPlayerID(playerId, false, false);
 }
 
@@ -352,7 +347,7 @@ void RakServer::SetStaticClientData( const PlayerID playerId, const char *data, 
 	RakPeer::SetRemoteStaticData( playerId, data, length );
 }
 
-// for samp compatibility: construct the packet without sending
+// Construct the packet without sending
 void RakServer::ChangeStaticClientData( const PlayerID playerChangedId, PlayerID playerToSendToId )
 {
 	RemoteSystemStruct * remoteSystem = RakPeer::GetRemoteSystemFromPlayerID( playerChangedId, false, true );
@@ -373,7 +368,7 @@ void RakServer::ChangeStaticClientData( const PlayerID playerChangedId, PlayerID
 
 	bitStream.Write( ( char* ) remoteSystem->staticData.GetData(), remoteSystem->staticData.GetNumberOfBytesUsed() );
 
-	// for samp compatibility: discard the temporary stream
+	// Discard the temporary stream
 	// playerToSendToId is unused
 	(void)playerToSendToId;
 }
@@ -418,7 +413,7 @@ PlayerID RakServer::GetPlayerIDFromIndex( int index )
 
 PlayerID RakServer::GetPlayerIDFromIndexAnyState( int index )
 {
-	// 0x45A6A0 -> 0x450130: checks bounds but not connectMode.
+	// Checks bounds but not connectMode.
 	return RakPeer::GetPlayerIDFromIndexAnyState( index );
 }
 

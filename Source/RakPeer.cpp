@@ -53,13 +53,12 @@ unsigned __stdcall UpdateNetworkLoop( LPVOID arguments );
 void* UpdateNetworkLoop( void* arguments );
 #endif
 
-// for samp compatibility: keep the cookie outside the request queue.
-// Both are external globals in the original (the key sits in .data and is read at run time).
+// Keep the cookie outside the request queue.
 unsigned short openConnectionCookie = 0;
 unsigned short OPEN_CONNECTION_COOKIE_XOR = 0x6969;
 #ifdef SAMPSRV
-// for samp compatibility: the 0.3DL server's connection request limits.
-// The settings and the cookie key live in the server code; the names are ours.
+// The 0.3DL server's connection request limits.
+// The settings and the cookie key live in the server code.
 int GetUseConnectionCookies();
 int GetConnectionCookieLogging();
 int GetMinConnectionTime();
@@ -90,7 +89,7 @@ Packet *AllocPacket(unsigned dataSize)
 Packet *AllocPacket(unsigned dataSize, unsigned char *data)
 {
 	Packet *p = (Packet *)malloc(sizeof(Packet));
-	// for samp compatibility: start empty, adopt the data only when there is some
+	// Start empty, adopt the data only when there is some
 	p->data=0;
 	p->length=0;
 	p->deleteData=false;
@@ -807,7 +806,6 @@ void RakPeer::DeallocatePacket( Packet *packet )
 	if ( packet == 0 )
 		return;
 
-	// for samp compatibility: data is checked before delete
 	if (packet->deleteData && packet->data)
 		delete [] packet->data;
 	free(packet);
@@ -832,7 +830,6 @@ unsigned short RakPeer::GetMaximumNumberOfPeers( void ) const
 // This can be called whether the client is active or not, and registered functions stay registered unless unregistered with
 // UnregisterAsRemoteProcedureCall
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// for samp compatibility
 void RakPeer::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
 {
 	if ( uniqueID == 0 || *uniqueID == 0 || functionPointer == 0 )
@@ -841,7 +838,6 @@ void RakPeer::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPoi
 	rpcMap.AddIdentifierWithFunction( *uniqueID, (void*)functionPointer, false );
 }
 
-// for samp compatibility
 void RakPeer::RegisterClassMemberRPC( char* uniqueID, void *functionPointer )
 {
 	if ( uniqueID == 0 || *uniqueID == 0 || functionPointer == 0 )
@@ -859,7 +855,6 @@ void RakPeer::RegisterClassMemberRPC( char* uniqueID, void *functionPointer )
 // uniqueID: The one byte id of the procedure
 // passed to RegisterAsRemoteProcedureCall
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// for samp compatibility
 void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 {
 	// for samp compatibility: no-op
@@ -886,7 +881,6 @@ void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 // networkID: For static functions, pass UNASSIGNED_NETWORK_ID.
 // replyFromTarget: If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which is remtely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// for samp compatibility
 bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 #ifdef _DEBUG
@@ -945,7 +939,7 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 			outgoingBitStream.Write(RakNet::GetTime());
 		}
 		outgoingBitStream.Write((unsigned char) ID_RPC);
-		// for samp compatibility: the identifier is a single byte, sent without the name mapping
+		// The identifier is a single byte, sent without the name mapping
 		outgoingBitStream.Write(uniqueID, sizeof(unsigned char));
 		outgoingBitStream.WriteCompressed( bitLength );
 
@@ -1010,7 +1004,6 @@ int RakPeer::GetIndexFromPlayerID( const PlayerID playerId )
 // Returns
 // A valid playerID or UNASSIGNED_PLAYER_ID if no such player at that index
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// 0x38120
 PlayerID RakPeer::GetPlayerIDFromIndex( int index )
 {
 	if ( index >= 0 && index < maximumNumberOfPeers )
@@ -1020,8 +1013,7 @@ PlayerID RakPeer::GetPlayerIDFromIndex( int index )
 	return UNASSIGNED_PLAYER_ID;
 }
 
-// 0x38180
-// for samp compatibility: same as GetPlayerIDFromIndex, without the connectMode check
+// Same as GetPlayerIDFromIndex, without the connectMode check
 PlayerID RakPeer::GetPlayerIDFromIndexAnyState( int index )
 {
 	if ( index >= 0 && index < maximumNumberOfPeers )
@@ -1047,7 +1039,7 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 	if ( IP == 0 || IP[ 0 ] == 0 || strlen( IP ) > 15 )
 		return ;
 
-	// for samp compatibility: the local host is never banned
+	// The local host is never banned
 	if ( strcmp( IP, "127.0.0.1" ) == 0 )
 		return ;
 
@@ -2139,7 +2131,7 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 		if ( passwordMatches )
 		{
 #ifndef SAMPSRV
-			// for samp compatibility: the 0.3DL server leaves connectMode for the auth key reply
+			// The 0.3DL server leaves connectMode for the auth key reply
 			remoteSystem->connectMode=RemoteSystemStruct::HANDLING_CONNECTION_REQUEST;
 #endif
 
@@ -2159,9 +2151,9 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 #ifdef SAMPSRV
 extern unsigned int _uiRndSrvChallenge;
 
-// for samp compatibility: the 0.3DL server's auth key table (in the server's .data).
+// The 0.3DL server's auth key table.
 // Each 96-byte entry starts with the key sent to the client, followed by the expected
-// reply at +32. The names and the split of the entry are ours.
+// reply at +32.
 struct AuthKeyEntry
 {
 	char sendKey[ 32 ];
@@ -2174,7 +2166,7 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem )
 {
 	// Already handled by caller
 	{
-		// for samp compatibility: room for the initial random seed
+		// Room for the initial random seed
 		RakNet::BitStream bitStream(sizeof(unsigned char)+sizeof(unsigned short)+sizeof(unsigned int)+sizeof(unsigned short)+sizeof(PlayerIndex)+sizeof(unsigned int));
 		bitStream.Write((unsigned char)ID_CONNECTION_REQUEST_ACCEPTED);
 		const PlayerID remotePlayerId = remoteSystem->playerId;
@@ -2184,7 +2176,7 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem )
 #ifdef SAMPSRV
 		bitStream.Write((unsigned int)_uiRndSrvChallenge);
 
-		// for samp compatibility: 0.3DL does not send ID_CONNECTION_REQUEST_ACCEPTED here.
+		// 0.3DL does not send ID_CONNECTION_REQUEST_ACCEPTED here.
 		// The client is first sent a random key from the auth key table.
 		unsigned char authKeyIndex = (unsigned char)(rand() % 256);
 		remoteSystem->remoteStateBytes[ 0 ] = authKeyIndex;
@@ -2197,7 +2189,7 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem )
 		authKeyBitStream.Write(AuthKeyTable[ authKeyIndex ].sendKey, authKeyLength);
 		SendImmediate((char*)authKeyBitStream.GetData(), authKeyBitStream.GetNumberOfBitsUsed(), SYSTEM_PRIORITY, RELIABLE, 0, remoteSystem->playerId, false, false, RakNet::GetTimeNS());
 #else
-		// for samp compatibility: the client has no seed and sends zero
+		// The client has no seed and sends zero
 		bitStream.Write((unsigned int)0);
 
 
@@ -2250,8 +2242,7 @@ unsigned short RakPeer::GetNumberOfRemoteInitiatedConnections( void ) const
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// 0x387f0
-// for samp compatibility: number of active remote systems (the original name is not known)
+// Number of active remote systems
 unsigned short RakPeer::GetNumberOfActiveRemoteSystems( void ) const
 {
 	unsigned short i, numberOfActiveSystems;
@@ -2271,8 +2262,7 @@ unsigned short RakPeer::GetNumberOfActiveRemoteSystems( void ) const
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// 0x38830
-// for samp compatibility: number of connections from one IP (the original name is not known)
+// Number of connections from one IP
 unsigned short RakPeer::GetNumberOfConnectionsFromIP( unsigned int binaryAddress ) const
 {
 	unsigned short i, numberOfConnections;
@@ -2327,7 +2317,6 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 			remoteSystem->connectionTime = time;
 			remoteSystem->myExternalPlayerId = UNASSIGNED_PLAYER_ID;
 			remoteSystem->lastReliableSend=time;
-			// for samp compatibility
 			remoteSystem->remoteStateBytes[0] = 0;
 			remoteSystem->remoteStateBytes[1] = 0;
 			remoteSystem->remoteStateBytes[2] = 0;
@@ -2366,14 +2355,12 @@ void RakPeer::ShiftIncomingTimestamp( unsigned char *data, PlayerID playerId ) c
 	timeBS.Write(encodedTimestamp);
 }
 
-// Descriptive recovery name; original lexical name is unproved.
 RakNetTime RakPeer::AdjustTimestamp( const PlayerID playerId, RakNetTime timestamp )
 {
 	return timestamp - GetBestClockDifferential( playerId );
 }
 
-// 0x3e770
-// for samp compatibility: RPC sent right away with SendImmediate instead of through the send queue
+// RPC sent right away with SendImmediate instead of through the send queue
 bool RakPeer::RPCDirect( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 	if ( uniqueID == 0 )
@@ -2399,7 +2386,6 @@ bool RakPeer::RPCDirect( char* uniqueID, const char *data, unsigned int bitLengt
 	return Send( &outgoingBitStream, priority, reliability, orderingChannel, playerId, broadcast );
 }
 
-// 0x3e8f0
 bool RakPeer::RPCDirect( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {
 	if ( bitStream )
@@ -2453,7 +2439,6 @@ RakNetTime RakPeer::GetBestClockDifferential( const PlayerID playerId ) const
 #ifdef _MSC_VER
 #pragma warning( disable : 4701 ) // warning C4701: local variable <variable name> may be used without having been initialized
 #endif
-// for samp compatibility
 bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 {
     RakNet::BitStream incomingBitStream( (unsigned char *)data, length, false );
@@ -2957,7 +2942,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	else if ((unsigned char)(data)[0] == ID_OPEN_CONNECTION_REQUEST && length == sizeof(unsigned char)+sizeof(unsigned short))
 	{
 #ifdef SAMPSRV
-		// for samp compatibility: the client must answer with the cookie the server gave it
+		// The client must answer with the cookie the server gave it
 		unsigned short cookie = *(unsigned short*)(data + 1);
 		if ( GetUseConnectionCookies() &&
 			(unsigned short)(cookie ^ OPEN_CONNECTION_COOKIE_XOR) != (unsigned short)(binaryAddress ^ _uiRndSrvCookieKey) )
@@ -2972,7 +2957,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 			return;
 		}
 
-		// for samp compatibility: server.cfg minconnectiontime
+		// server.cfg minconnectiontime
 		int minConnectionTime = GetMinConnectionTime();
 		RakNetTime time = RakNet::GetTime();
 		if ( lastConnectionRequestTime && minConnectionTime > 0 && time - lastConnectionRequestTime < minConnectionTime )
@@ -2994,7 +2979,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		if (rss==0 || rss->weInitiatedTheConnection==true)
 		{
 #ifdef SAMPSRV
-			// for samp compatibility: block 'server full' attacks
+			// Block 'server full' attacks
 			if ( rakPeer->GetNumberOfConnectionsFromIP( playerId.binaryAddress ) > 30 )
 			{
 				logprintf("Blocking %s due to a 'server full' attack (1)", rakPeer->PlayerIDToDottedIP( playerId ));
@@ -3021,7 +3006,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 					lastAcceptedConnectionAddress = playerId.binaryAddress;
 					lastAcceptedConnectionTime = RakNet::GetTime();
 
-					// for samp compatibility: tell the game about the request
+					// Tell the game about the request
 					packet=AllocPacket(sizeof( char ));
 					packet->data[ 0 ] = ID_OPEN_CONNECTION_REQUEST;
 					packet->bitSize = ( sizeof( char ) * 8);
@@ -3101,7 +3086,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		}
 		else if (protocolViolation)
 		{
-			// for samp compatibility: block the IP for 60000 ms
+			// Block the IP for 60000 ms
 			rakPeer->AddToBanList(rakPeer->PlayerIDToDottedIP(playerId), 60000);
 		}
 	}
@@ -3164,8 +3149,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 			rakPeer->AddPacketToProducer(packet);
 		}
 #ifndef SAMPSRV
-		// for samp compatibility
-		// ask again at once with the server's cookie
+		// Ask again at once with the server's cookie
 		else if ( (unsigned char)data[0] == ID_OPEN_CONNECTION_COOKIE && length == sizeof(unsigned char)+sizeof(unsigned short) )
 		{
 			unsigned short cookie;
@@ -3327,7 +3311,7 @@ bool RakPeer::RunUpdateCycle( void )
 			unsigned char c[sizeof(unsigned char)+sizeof(unsigned short)];
 			c[0] = ID_OPEN_CONNECTION_REQUEST;
 #ifndef SAMPSRV
-			// for samp compatibility: the server does not answer cookies, c[1] and c[2] stay as they are
+			// The server does not answer cookies, c[1] and c[2] stay as they are
 			*(unsigned short*)(c + 1) = openConnectionCookie ^ OPEN_CONNECTION_COOKIE_XOR;
 #endif
 
@@ -3340,7 +3324,7 @@ bool RakPeer::RunUpdateCycle( void )
 	if (rcsFirst)
 		requestedConnectionList.CancelReadLock(rcsFirst);
 
-	// for samp compatibility: take the time again for the remote systems
+	// Take the time again for the remote systems
 	timeNS=0;
 	timeMS=0;
 
@@ -3422,7 +3406,7 @@ bool RakPeer::RunUpdateCycle( void )
 			}
 
 #ifdef SAMPSRV
-			// for samp compatibility: drop systems that stay disconnecting for too long
+			// Drop systems that stay disconnecting for too long
 			if ( ( remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP || remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY ) &&
 				timeMS > remoteSystem->lastReliableSend && timeMS - remoteSystem->lastReliableSend > 20000 )
 			{
@@ -3430,7 +3414,7 @@ bool RakPeer::RunUpdateCycle( void )
 				continue;
 			}
 
-			// for samp compatibility: kick players that did not join the game in time
+			// Kick players that did not join the game in time
 			if ( remoteSystem->connectMode==RemoteSystemStruct::CONNECTED && remoteSystem->remoteStateBytes[ 2 ] == 0 &&
 				timeMS - remoteSystem->connectionTime > 30000 )
 			{
@@ -3477,7 +3461,7 @@ bool RakPeer::RunUpdateCycle( void )
 
 						if ( byteSize > BITS_TO_BYTES( bitSize ) )   // Probably the case - otherwise why decompress?
 						{
-							if ( data ) // for samp compatibility
+							if ( data )
 								delete [] data;
 							data = new unsigned char [ byteSize ];
 						}
@@ -3496,12 +3480,12 @@ bool RakPeer::RunUpdateCycle( void )
 					if ( (unsigned char)(data)[0] == ID_CONNECTION_REQUEST )
 					{
 						ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_AUTH_KEY && remoteSystem->authKeySent && HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
 					{
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 					else
@@ -3512,7 +3496,7 @@ bool RakPeer::RunUpdateCycle( void )
 #endif
 
 						AddToBanList(PlayerIDToDottedIP(playerId), remoteSystem->reliabilityLayer.GetTimeoutTime());
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 				}
@@ -3526,11 +3510,11 @@ bool RakPeer::RunUpdateCycle( void )
 						// 04/28/06 Downgrading connections from connected will close the connection due to security at ((remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED && time > remoteSystem->connectionTime && time - remoteSystem->connectionTime > 10000))
 						if (remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED)
 							ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 #ifndef SAMPSRV
-					// for samp compatibility: pass the auth key on to the game
+					// Pass the auth key on to the game
 					else if ( (unsigned char)data[0] == ID_AUTH_KEY )
 					{
 						packet=AllocPacket(byteSize, data);
@@ -3567,7 +3551,7 @@ bool RakPeer::RunUpdateCycle( void )
 							AddPacketToProducer(packet);
 						}
 						else
-							if ( data ) // for samp compatibility
+							if ( data )
 								delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_CONNECTED_PONG && byteSize == sizeof(unsigned char)+sizeof(RakNetTime)*2 )
@@ -3608,7 +3592,7 @@ bool RakPeer::RunUpdateCycle( void )
 								remoteSystem->pingAndClockDifferentialWriteIndex = 0;
 						}
 
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_INTERNAL_PING && byteSize == sizeof(unsigned char)+sizeof(RakNetTime) )
@@ -3626,25 +3610,24 @@ bool RakPeer::RunUpdateCycle( void )
 						outBitStream.Write(timeMS);
 						SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), SYSTEM_PRIORITY, UNRELIABLE, 0, playerId, false, false, timeNS );
 
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_DISCONNECTION_NOTIFICATION )
 					{
 						// We shouldn't close the connection immediately because we need to ack the ID_DISCONNECTION_NOTIFICATION
 						remoteSystem->connectMode=RemoteSystemStruct::DISCONNECT_ON_NO_ACK;
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_RPC_MAPPING )
 					{
-						// for samp compatibility
 						delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_REQUEST_STATIC_DATA )
 					{
 						SendStaticDataInternal( playerId, true );
-						if ( data ) // for samp compatibility
+						if ( data )
 							delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_RECEIVED_STATIC_DATA )
@@ -3662,7 +3645,6 @@ bool RakPeer::RunUpdateCycle( void )
 						// Do nothing
 						delete [] data;
 					}
-					// for samp compatibility
 					else if ( (unsigned char)(data)[0] == ID_CONNECTION_REQUEST_ACCEPTED && byteSize == sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned short)+sizeof(PlayerIndex)+sizeof(unsigned int) )
 					{
 						// Make sure this connection accept is from someone we wanted to connect to
@@ -3719,7 +3701,7 @@ bool RakPeer::RunUpdateCycle( void )
 #ifdef _DO_PRINTF
 							printf( "Error: Got a connection accept when we didn't request the connection.\n" );
 #endif
-							if ( data ) // for samp compatibility
+							if ( data )
 								delete [] data;
 						}
 					}
@@ -3741,7 +3723,7 @@ bool RakPeer::RunUpdateCycle( void )
 						}
 						else
 						{
-							// for samp compatibility: drop unhandled internal packet ids
+							// Drop unhandled internal packet ids
 							delete [] data;
 						}
 					}

@@ -202,7 +202,6 @@ struct RPCParameters
 	RakNet::BitStream *replyToSender;
 };
 
-// for samp compatibility: pack public network and RPC structures
 #pragma pack(pop)
 
 ///  Index of an unassigned player

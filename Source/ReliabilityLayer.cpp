@@ -29,10 +29,9 @@ static thread_local std::mt19937 simulatorRandom;
 #endif
 
 #ifdef SAMPSRV
-// for samp compatibility: the server's flood limits and player timeout (server.cfg
+// The server's flood limits and player timeout (server.cfg
 // messageholelimit, messageslimit, ackslimit, playertimeout) and its log function
 // live in the server code.
-// The getter names are ours; the originals are not known.
 int GetMessageHoleLimit();
 int GetMessagesLimit();
 int GetAcksLimit();
@@ -78,7 +77,7 @@ ReliabilityLayer::ReliabilityLayer() : updateBitStream( DEFAULT_MTU_SIZE )   // 
 	// Wait longer to disconnect in debug so I don't get disconnected while tracing
 	timeoutTime=30000;
 #elif defined(SAMPSRV)
-	// for samp compatibility: server.cfg playertimeout
+	// server.cfg playertimeout
 	timeoutTime=GetPlayerTimeout();
 #else
 	timeoutTime=10000;
@@ -1140,7 +1139,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 		if ( internalPacket->nextActionTime == 0 )
 		{
 			resendQueue.pop_front();
-			if ( internalPacket->data ) // for samp compatibility
+			if ( internalPacket->data )
 				delete [] internalPacket->data;
 			internalPacketPool.ReleasePointer( internalPacket );
 			continue; // This was a hole
@@ -1222,7 +1221,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 				time > internalPacket->creationTime+(RakNetTimeNS)unreliableTimeout)
 			{
 				// Unreliable packets are deleted
-				if ( internalPacket->data ) // for samp compatibility
+				if ( internalPacket->data )
 					delete [] internalPacket->data;
 				internalPacketPool.ReleasePointer( internalPacket );
 				continue;
@@ -1243,7 +1242,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 
 			// Write to the output bitstream
 			statistics.messagesSent[ i ] ++;
-			if ( isReliable ) // for samp compatibility
+			if ( isReliable )
 				statistics.reliableMessagesSent[ i ] ++;
 			statistics.messageDataBitsSent[ i ] += internalPacket->dataBitLength;
 
@@ -1282,7 +1281,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 			else
 			{
 				// Unreliable packets are deleted
-				if ( internalPacket->data ) // for samp compatibility
+				if ( internalPacket->data )
 					delete [] internalPacket->data;
 				internalPacketPool.ReleasePointer( internalPacket );
 			}
@@ -1452,7 +1451,6 @@ int ReliabilityLayer::GetBitStreamHeaderLength( const InternalPacket *const inte
 
 	bitLength=sizeof(MessageNumberType)*2*8;
 
-	// for samp compatibility
 	// Write the PacketReliability.  This is encoded in 4 bits
 	bitLength += reliabilitySizeInBits;
 
@@ -1506,7 +1504,6 @@ int ReliabilityLayer::WriteToBitStreamFromInternalPacket( RakNet::BitStream *bit
 	assert( internalPacket->dataBitLength > 0 );
 #endif
 
-	// for samp compatibility
 	// Write the PacketReliability.  This is encoded in 4 bits
 	bitStream->WriteBits( (const unsigned char *)&c, reliabilitySizeInBits, true );
 
@@ -1579,7 +1576,6 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 		return 0;
 	}
 
-	// for samp compatibility
 	// Read the PacketReliability. This is encoded in 4 bits
 	unsigned char reliability;
 
@@ -1588,7 +1584,7 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	internalPacket->reliability = ( const PacketReliability ) reliability;
 
 
-	// for samp compatibility: reject reliability values 0..5
+	// Reject reliability values 0..5
 	if ( reliability < UNRELIABLE || reliability > RELIABLE_SEQUENCED || bitStreamSucceeded == false )
 	{
 		internalPacketPool.ReleasePointer( internalPacket );
@@ -1618,7 +1614,6 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	}
 
 	// Read if this is a split packet (1 bit)
-	// for samp compatibility: starts out false
 	bool isSplitPacket = false;
 
 	bitStreamSucceeded = bitStream->Read( isSplitPacket );
@@ -1631,7 +1626,7 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	}
 
 #ifdef SAMPSRV
-	// for samp compatibility: the server does not accept split packets from clients
+	// The server does not accept split packets from clients
 	if ( isSplitPacket )
 	{
 		logprintf("[warning] dropping a split packet from client");
@@ -1669,7 +1664,6 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	}
 
 	else
-		// for samp compatibility: the index is cleared first
 		internalPacket->splitPacketCount = internalPacket->splitPacketIndex = 0;
 #endif
 

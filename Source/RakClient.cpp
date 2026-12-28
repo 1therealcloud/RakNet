@@ -335,7 +335,6 @@ bool RakClient::DeleteCompressionLayer( bool inputLayer )
 	return RakPeer::DeleteCompressionLayer( inputLayer );
 }
 
-// for samp compatibility
 void RakClient::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
 {
 	RakPeer::RegisterAsRemoteProcedureCall( uniqueID, functionPointer );
@@ -368,7 +367,6 @@ bool RakClient::RPC( char* uniqueID, RakNet::BitStream *parameters, PacketPriori
 }
 
 
-// for samp compatibility
 bool RakClient::RPC( char* uniqueID, RakNet::BitStream *parameters, PacketPriority priority, PacketReliability reliability, char orderingChannel, bool shiftTimestamp )
 {
 	if ( remoteSystemList == 0 )

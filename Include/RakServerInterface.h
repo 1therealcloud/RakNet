@@ -92,7 +92,7 @@ public:
 	/// User-thread functions, such as RPC calls and the plugin function PluginInterface::Update occur here.
 	/// \return 0 if no packets are waiting to be handled, otherwise a pointer to a packet.
 	// sa CoreNetworkStructures.h contains struct Packet
-	// for samp compatibility: immediate BitStream send
+	// Immediate BitStream send
 	virtual bool SendImmediate( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast )=0;
 
 	virtual Packet* Receive( void )=0;
@@ -198,7 +198,6 @@ public:
 	/// Register a C or static member function as available for calling as a remote procedure call
 	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] functionPointer  The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
-	// for samp compatibility
 	virtual void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )=0;
 
 	/// \ingroup RAKNET_RPC
@@ -213,7 +212,6 @@ public:
 	/// \param[in] uniqueID The one byte id of the procedure
 	virtual void UnregisterAsRemoteProcedureCall( char* uniqueID )=0;
 
-	// for samp compatibility
 	virtual bool RPC( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )=0;
 	virtual bool RPC( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )=0;
 	virtual bool RPC( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp )=0;
@@ -347,7 +345,7 @@ public:
 	/// \param[in] index Index should range between 0 and the maximum number of players allowed - 1.
 	virtual PlayerID GetPlayerIDFromIndex( int index )=0;
 
-	// vtable slot 59, 0x45A6A0: returns a slot's ID regardless of connectMode.
+	// Returns a slot's ID regardless of connectMode.
 	virtual PlayerID GetPlayerIDFromIndexAnyState( int index )=0;
 
 	/// Bans an IP from connecting.  Banned IPs persist between connections.
@@ -405,7 +403,7 @@ public:
 	/// \sa RakNetStatistics.h
 	virtual RakNetStatisticsStruct * const GetStatistics( const PlayerID playerId )=0;
 
-	// vtable slot 70, 0x45A7B0; returns timestamp - clock differential.
+	// Returns timestamp - clock differential.
 	virtual RakNetTime AdjustTimestamp( const PlayerID playerId, RakNetTime timestamp )=0;
 
 	/// Adds simulated ping and packet loss to the outgoing data flow.

@@ -270,7 +270,7 @@ enum
 	ID_USER_PACKET_ENUM,
 	//-------------------------------------------------------------------------------------------------------------
 
-	// for samp compatibility
+	// SA-MP's own packets
 	ID_VEHICLE_SYNC = 200,
 	ID_RCON_COMMAND = 201,
 	ID_RCON_RESPONCE = 202,

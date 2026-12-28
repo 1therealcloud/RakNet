@@ -178,7 +178,6 @@ public:
 	/// Register a C or static member function as available for calling as a remote procedure call
 	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] functionPointer(...) The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
-	// for samp compatibility
 	void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) );
 
 	/// \ingroup RAKNET_RPC
@@ -227,7 +226,7 @@ public:
 	/// \return True on a successful packet send (this does not indicate the recipient performed the call), false on failure
 	bool RPC( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget );
 
-	// for samp compatibility: RPC that bypasses the send queue and goes out through SendImmediate.
+	// RPC that bypasses the send queue and goes out through SendImmediate.
 	// Only one system is addressed (broadcast is not used).
 	bool RPCDirect( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget );
 	bool RPCDirect( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget );
@@ -250,7 +249,7 @@ public:
 	/// \return The PlayerID
 	PlayerID GetPlayerIDFromIndex( int index );
 
-	// for samp compatibility: GetPlayerIDFromIndex without the connectMode check
+	// GetPlayerIDFromIndex without the connectMode check
 	PlayerID GetPlayerIDFromIndexAnyState( int index );
 
 	/// Bans an IP from connecting.  Banned IPs persist between connections but are not saved on shutdown nor loaded on startup.
@@ -493,7 +492,7 @@ public:
 	RakNetStatisticsStruct * const GetStatistics( const PlayerID playerId );
 
 	// --------------------------------------------------------------------------------------------EVERYTHING AFTER THIS COMMENT IS FOR INTERNAL USE ONLY--------------------------------------------------------------------------------------------
-	// Descriptive recovery name for the native clock-differential subtraction slot.
+	// Returns timestamp - clock differential.
 	RakNetTime AdjustTimestamp( const PlayerID playerId, RakNetTime timestamp );
 
 	/// \internal
@@ -528,7 +527,7 @@ public:
 		enum ConnectMode {NO_ACTION, DISCONNECT_ASAP, DISCONNECT_ASAP_SILENTLY, DISCONNECT_ON_NO_ACK, REQUESTED_CONNECTION, HANDLING_CONNECTION_REQUEST, UNVERIFIED_SENDER, CONNECTED};
 		std::atomic<ConnectMode> connectMode;
 
-		// for samp compatibility: keep three private state bytes
+		// Keep three private state bytes
 		std::atomic<unsigned char> remoteStateBytes[3];
 		bool authKeySent; // Set once the connection request passed the password and slot checks
 	};
@@ -561,7 +560,6 @@ protected:
 	void NotifyAndFlagForDisconnect( const PlayerID playerId, bool performImmediate, unsigned char orderingChannel );
 	///Returns how many remote systems initiated a connection to us
 	unsigned short GetNumberOfRemoteInitiatedConnections( void ) const;
-	// for samp compatibility
 	unsigned short GetNumberOfActiveRemoteSystems( void ) const;
 	unsigned short GetNumberOfConnectionsFromIP( unsigned int binaryAddress ) const;
 	///Get a free remote system from the list and assign our playerID to it.  Should only be called from the update thread - not the user thread
