@@ -3367,6 +3367,11 @@ bool RakPeer::RunUpdateCycle( void )
 			if ( remoteSystem->reliabilityLayer.IsDeadConnection() ||
 				((remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP || remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY) && remoteSystem->reliabilityLayer.IsDataWaiting()==false) ||
 				(remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ON_NO_ACK && remoteSystem->reliabilityLayer.AreAcksWaiting()==false) ||
+#ifdef SAMPSRV
+				// Stays disconnecting for too long
+				((remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP || remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY)
+				&& timeMS > remoteSystem->lastReliableSend && timeMS - remoteSystem->lastReliableSend > 20000) ||
+#endif
 				((
 				(remoteSystem->connectMode==RemoteSystemStruct::REQUESTED_CONNECTION ||
 				remoteSystem->connectMode==RemoteSystemStruct::HANDLING_CONNECTION_REQUEST ||
@@ -3404,14 +3409,6 @@ bool RakPeer::RunUpdateCycle( void )
 			}
 
 #ifdef SAMPSRV
-			// Drop systems that stay disconnecting for too long
-			if ( ( remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP || remoteSystem->connectMode==RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY ) &&
-				timeMS > remoteSystem->lastReliableSend && timeMS - remoteSystem->lastReliableSend > 20000 )
-			{
-				CloseConnectionInternal( playerId, false, true, 0 );
-				continue;
-			}
-
 			// Kick players that did not join the game in time
 			if ( remoteSystem->connectMode==RemoteSystemStruct::CONNECTED && remoteSystem->remoteStateBytes[ 2 ] == 0 &&
 				timeMS - remoteSystem->connectionTime > 30000 )
@@ -3502,7 +3499,9 @@ bool RakPeer::RunUpdateCycle( void )
 					{
 						// 04/27/06 This is wrong.  With cross connections, we can both have initiated the connection are in state REQUESTED_CONNECTION
 						// 04/28/06 Downgrading connections from connected will close the connection due to security at ((remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED && time > remoteSystem->connectionTime && time - remoteSystem->connectionTime > 10000))
-						if (remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED)
+						// A connection that is closing stays closing, and we answer to our own request only if we take connections
+						if (remoteSystem->connectMode==RemoteSystemStruct::HANDLING_CONNECTION_REQUEST ||
+							(remoteSystem->connectMode==RemoteSystemStruct::REQUESTED_CONNECTION && AllowIncomingConnections()))
 							ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
 						delete [] data;
 					}
