@@ -63,10 +63,6 @@ namespace DataStructures
 		/// Clear is not thread-safe and none of the lock or unlock functions should be called while it is running.
 		void Clear(void);
 
-		/// This function will estimate how many elements are waiting to be read.  It's threadsafe enough that the value returned is stable, but not threadsafe enough to give accurate results.
-		/// \return An ESTIMATE of how many data elements are waiting to be read
-		int Size(void) const;
-
 	private:
 		struct DataPlusPtr
 		{
@@ -81,7 +77,6 @@ namespace DataStructures
 		volatile DataPlusPtr *writeAheadPointer;
 		std::atomic<volatile DataPlusPtr *> readPointer;
 		std::atomic<volatile DataPlusPtr *> writePointer;
-		std::atomic<unsigned> readCount, writeCount;
 	};
 
 	template <class SingleProducerConsumerType>
@@ -104,8 +99,6 @@ namespace DataStructures
 		readPointer=writePointer.load();
 		readAheadPointer=readPointer.load();
 		writeAheadPointer=writePointer.load();
-		readCount=0;
-		writeCount=0;
 	}
 
 	template <class SingleProducerConsumerType>
@@ -149,7 +142,6 @@ namespace DataStructures
 		assert(writePointer.load()!=writeAheadPointer);
 #endif
 
-		writeCount++;
 		// User is done with the data, allow send by updating the write pointer
 		writePointer.load()->readyToRead.store(true, std::memory_order_release);
 		writePointer=writePointer.load()->next;
@@ -186,8 +178,6 @@ namespace DataStructures
 		assert(readAheadPointer!=readPointer.load()); // If hits, then called ReadUnlock before ReadLock
 		assert(readPointer.load()!=writePointer.load()); // If hits, then called ReadUnlock when Read returns 0
 #endif
-		readCount++;
-
 		// Taken before the block is allowed to be written, a writer may insert after it at once
 		volatile DataPlusPtr *next=readPointer.load()->next;
 
@@ -225,14 +215,6 @@ namespace DataStructures
 		writePointer=readPointer.load();
 		readAheadPointer=readPointer.load();
 		writeAheadPointer=writePointer.load();
-		readCount=0;
-		writeCount=0;
-	}
-
-	template <class SingleProducerConsumerType>
-		int SingleProducerConsumer<SingleProducerConsumerType>::Size( void ) const
-	{
-		return writeCount-readCount;
 	}
 }
 
