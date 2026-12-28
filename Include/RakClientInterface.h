@@ -98,7 +98,7 @@ public:
 	/// Sends a ping request to a server we are not connected to.  This will also initialize the
 	/// networking system if it is not already initialized.  You can stop the networking system
 	/// by calling Disconnect()
-	/// The final ping time will be encoded in the following sizeof(RakNetTime) bytes.  (Default is 4 bytes - See __GET_TIME_64BIT in NetworkTypes.h
+	/// The final ping time will be encoded in the following sizeof(RakNetTime) bytes.  (4 bytes)
 	/// You can specify if the server should only reply if it has an open connection or not
 	/// This must be true for LAN broadcast server discovery on "255.255.255.255"
 	/// or you will get replies from clients as well.

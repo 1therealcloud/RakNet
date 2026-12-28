@@ -40,15 +40,9 @@ const int UNDEFINED_RPC_INDEX=((RPCIndex)-1);
 /// First byte of a network message
 typedef unsigned char MessageID;
 
-// Define __GET_TIME_64BIT if you want to use large types for GetTime (takes more bandwidth when you transmit time though!)
-// You would want to do this if your system is going to run long enough to overflow the millisecond counter (over a month)
-#ifdef __GET_TIME_64BIT
-typedef long long RakNetTime;
-typedef long long RakNetTimeNS;
-#else
+// Milliseconds, overflow after about 7 weeks.  Part of the protocol
 typedef unsigned int RakNetTime;
 typedef long long RakNetTimeNS;
-#endif
 
 // for samp compatibility: pack public network and RPC structures
 #pragma pack(push, 1)

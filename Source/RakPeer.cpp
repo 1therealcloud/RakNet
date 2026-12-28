@@ -1371,7 +1371,7 @@ void RakPeer::Ping( const PlayerID target )
 // Description:
 // Send a ping to the specified unconnected system.
 // The remote system, if it is Initialized, will respond with ID_PONG.
-// The final ping time will be encoded in the following sizeof(RakNetTime) bytes.  (Default is 4 bytes - See __GET_TIME_64BIT in NetworkTypes.h
+// The final ping time will be encoded in the following sizeof(RakNetTime) bytes.  (4 bytes)
 //
 // Parameters:
 // host: Either a dotted IP address or a domain name.  Can be 255.255.255.255 for LAN broadcast.
