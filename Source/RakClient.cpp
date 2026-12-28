@@ -17,6 +17,7 @@
 #include "RakClient.h"
 #include "PacketEnumerations.h"
 #include "GetTime.h"
+#include <string.h>
 
 #ifdef _MSC_VER
 #pragma warning( push )

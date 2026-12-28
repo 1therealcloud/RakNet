@@ -27,8 +27,8 @@
 #include "SingleProducerConsumer.h"
 #include "RPCMap.h"
 #include "SimpleMutex.h"
-#include "DS_List.h"
 #include <map>
+#include <vector>
 
 class HuffmanEncodingTree;
 class PluginInterface;
@@ -694,9 +694,8 @@ protected:
 		enum {CONNECT=1, /*PING=2, PING_OPEN_CONNECTIONS=4,*/ /*ADVERTISE_SYSTEM=2*/} actionToTake;
 	};
 
-	//DataStructures::List<DataStructures::List<MemoryBlock>* > automaticVariableSynchronizationList;
-	DataStructures::List<BanStruct*> banList;
-	DataStructures::List<PluginInterface*> messageHandlerList;
+	std::vector<BanStruct*> banList;
+	std::vector<PluginInterface*> messageHandlerList;
 	DataStructures::SingleProducerConsumer<RequestedConnectionStruct> requestedConnectionList;
 
 	/// Compression stuff

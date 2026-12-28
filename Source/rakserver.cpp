@@ -18,6 +18,7 @@
 #include "PacketEnumerations.h"
 #include "GetTime.h"
 #include "Rand.h"
+#include <string.h>
 #include <time.h>
 
 #ifdef _MSC_VER

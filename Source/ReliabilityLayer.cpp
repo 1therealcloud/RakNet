@@ -21,6 +21,8 @@
 #include "RakAssert.h"
 #include "Rand.h"
 #include "PacketEnumerations.h"
+#include <stdio.h>
+#include <string.h>
 
 #ifdef SAMPSRV
 // for samp compatibility: the server's flood limits and player timeout (server.cfg
@@ -246,9 +248,9 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 	}
 
 #ifndef _RELEASE
-	for (unsigned i = 0; i < delayList.Size(); i++ )
+	for (unsigned i = 0; i < delayList.size(); i++ )
 		delete delayList[ i ];
-	delayList.Clear();
+	delayList.clear();
 #endif
 
 	internalPacketPool.ClearPool();
@@ -266,7 +268,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 // because some data is used internally, such as packet acknowledgement and
 //split packets
 //-------------------------------------------------------------------------------------------------------
-bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffer, int length, PlayerID playerId, DataStructures::List<PluginInterface*> &messageHandlerList, int MTUSize, bool *protocolViolation )
+bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffer, int length, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList, int MTUSize, bool *protocolViolation )
 {
 #ifdef _DEBUG
 	assert( !( length <= 0 || buffer == 0 ) );
@@ -395,7 +397,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 	while ( internalPacket )
 	{
-		for (i=0; i < messageHandlerList.Size(); i++)
+		for (i=0; i < messageHandlerList.size(); i++)
 			messageHandlerList[i]->OnInternalPacket(internalPacket, receivePacketCount, playerId, (RakNetTime)(time/(RakNetTimeNS)1000), false);
 
 		{
@@ -954,7 +956,7 @@ bool ReliabilityLayer::Send( char *data, int numberOfBitsToSend, PacketPriority 
 //-------------------------------------------------------------------------------------------------------
 // Run this once per game cycle.  Handles internal lists and actually does the send
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetTimeNS time, DataStructures::List<PluginInterface*> &messageHandlerList )
+void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetTimeNS time, std::vector<PluginInterface*> &messageHandlerList )
 {
 	// This line is necessary because the timer isn't accurate
 	if (time <= lastUpdateTime)
@@ -1013,7 +1015,7 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 				dt->sendTime = time + (RakNetTimeNS)minExtraPing*1000;
 				if (extraPingVariance > 0)
 					dt->sendTime += (RakNetTimeNS)( randomMT() % (int)extraPingVariance )*1000;
-				delayList.Insert( dt );
+				delayList.push_back( dt );
 			}
 			else
 #endif
@@ -1140,7 +1142,7 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 #ifndef _RELEASE
 	// Do any lagged sends
 	unsigned i = 0;
-	while ( i < delayList.Size() )
+	while ( i < delayList.size() )
 	{
 		if ( delayList[ i ]->sendTime < time )
 		{
@@ -1150,9 +1152,8 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 			SendBitStream( s, playerId, &updateBitStream );
 
 			delete delayList[ i ];
-			if (i != delayList.Size() - 1)
-				delayList[ i ] = delayList[ delayList.Size() - 1 ];
-			delayList.Del();
+			delayList[ i ] = delayList.back();
+			delayList.pop_back();
 		}
 
 		else
@@ -1197,7 +1198,7 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 //-------------------------------------------------------------------------------------------------------
 // Generates a datagram (coalesced packets)
 //-------------------------------------------------------------------------------------------------------
-unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize, bool *reliableDataSent, RakNetTimeNS time, PlayerID playerId, DataStructures::List<PluginInterface*> &messageHandlerList  )
+unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize, bool *reliableDataSent, RakNetTimeNS time, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList  )
 {
 	InternalPacket * internalPacket;
 //	InternalPacket *temp;
@@ -1276,7 +1277,7 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			}
 #endif
 
-			for (messageHandlerIndex=0; messageHandlerIndex < messageHandlerList.Size(); messageHandlerIndex++)
+			for (messageHandlerIndex=0; messageHandlerIndex < messageHandlerList.size(); messageHandlerIndex++)
 				messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, sendPacketCount, playerId, (RakNetTime)(time/(RakNetTimeNS)1000), true);
 
 			// Write to the output bitstream
@@ -1366,7 +1367,7 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			}
 #endif
 
-			for (messageHandlerIndex=0; messageHandlerIndex < messageHandlerList.Size(); messageHandlerIndex++)
+			for (messageHandlerIndex=0; messageHandlerIndex < messageHandlerList.size(); messageHandlerIndex++)
 				messageHandlerList[messageHandlerIndex]->OnInternalPacket(internalPacket, sendPacketCount, playerId, (RakNetTime)(time/(RakNetTimeNS)1000), true);
 
 			if (writeFalseToHeader)
@@ -1935,56 +1936,6 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 	//  printf("Received %s\n",internalPacket->data);
 
 	return internalPacket;
-}
-
-//-------------------------------------------------------------------------------------------------------
-// Search the specified list for sequenced packets on the specified ordering
-// stream, optionally skipping those with splitPacketId, and delete them
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::DeleteSequencedPacketsInList( unsigned char orderingChannel, DataStructures::List<InternalPacket*>&theList, int splitPacketId )
-{
-	unsigned i = 0;
-
-	while ( i < theList.Size() )
-	{
-		if ( ( theList[ i ]->reliability == RELIABLE_SEQUENCED || theList[ i ]->reliability == UNRELIABLE_SEQUENCED ) &&
-			theList[ i ]->orderingChannel == orderingChannel && ( splitPacketId == -1 || theList[ i ]->splitPacketId != (unsigned int) splitPacketId ) )
-		{
-			InternalPacket * internalPacket = theList[ i ];
-			theList.RemoveAtIndex( i );
-			delete [] internalPacket->data;
-			internalPacketPool.ReleasePointer( internalPacket );
-		}
-
-		else
-			i++;
-	}
-}
-
-//-------------------------------------------------------------------------------------------------------
-// Search the specified list for sequenced packets with a value less than orderingIndex and delete them
-// Note - I added functionality so you can use the Queue as a list (in this case for searching) but it is less efficient to do so than a regular list
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::DeleteSequencedPacketsInList( unsigned char orderingChannel, DataStructures::Queue<InternalPacket*>&theList )
-{
-	InternalPacket * internalPacket;
-	int listSize = theList.Size();
-	int i = 0;
-
-	while ( i < listSize )
-	{
-		if ( ( theList[ i ]->reliability == RELIABLE_SEQUENCED || theList[ i ]->reliability == UNRELIABLE_SEQUENCED ) && theList[ i ]->orderingChannel == orderingChannel )
-		{
-			internalPacket = theList[ i ];
-			theList.Del( i );
-			delete [] internalPacket->data;
-			internalPacketPool.ReleasePointer( internalPacket );
-			listSize--;
-		}
-
-		else
-			i++;
-	}
 }
 
 //-------------------------------------------------------------------------------------------------------

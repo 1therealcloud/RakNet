@@ -26,7 +26,9 @@
 #include <unistd.h>
 #include <pthread.h>
 #endif
+#include <algorithm>
 #include <ctype.h> // toupper
+#include <stdio.h>
 #include <string.h>
 #include "GetTime.h"
 #include "PacketEnumerations.h"
@@ -145,6 +147,7 @@ RakPeer::RakPeer()
 	router=0;
 	splitMessageProgressInterval=0;
 	unreliableTimeout=0;
+	messageHandlerList.reserve(16); // So AttachPlugin doesn't move the list under the network thread
 
 #if defined (_WIN32) && defined(USE_WAIT_FOR_MULTIPLE_EVENTS)
 	recvEvent = INVALID_HANDLE_VALUE;
@@ -342,7 +345,7 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 		}
 	}
 
-	for (i=0; i < messageHandlerList.Size(); i++)
+	for (i=0; i < messageHandlerList.size(); i++)
 	{
 		messageHandlerList[i]->OnInitialize(this);
 	}
@@ -542,7 +545,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 		}
 	}
 
-	for (i=0; i < messageHandlerList.Size(); i++)
+	for (i=0; i < messageHandlerList.size(); i++)
 	{
 		messageHandlerList[i]->OnDisconnect(this);
 	}
@@ -804,7 +807,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 	int offset;
 	unsigned int i;
 
-	for (i=0; i < messageHandlerList.Size(); i++)
+	for (i=0; i < messageHandlerList.size(); i++)
 	{
 		messageHandlerList[i]->Update(this);
 	}
@@ -871,7 +874,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 		}
 		else
 		{
-			for (i=0; i < messageHandlerList.Size(); i++)
+			for (i=0; i < messageHandlerList.size(); i++)
 			{
 				pluginResult=messageHandlerList[i]->OnReceive(this, packet);
 				if (pluginResult==RR_STOP_PROCESSING_AND_DEALLOCATE)
@@ -1167,7 +1170,7 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 
 	banListMutex.Lock();
 
-	for ( ; index < banList.Size(); index++ )
+	for ( ; index < banList.size(); index++ )
 	{
 		if ( strcmp( IP, banList[ index ]->IP ) == 0 )
 		{
@@ -1191,7 +1194,7 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 		banStruct->timeout=time+milliseconds;
 	strcpy( banStruct->IP, IP );
 	banListMutex.Lock();
-	banList.Insert( banStruct );
+	banList.push_back( banStruct );
 	banListMutex.Unlock();
 }
 
@@ -1216,13 +1219,13 @@ void RakPeer::RemoveFromBanList( const char *IP )
 
 	banListMutex.Lock();
 
-	for ( ; index < banList.Size(); index++ )
+	for ( ; index < banList.size(); index++ )
 	{
 		if ( strcmp( IP, banList[ index ]->IP ) == 0 )
 		{
 			temp = banList[ index ];
-			banList[ index ] = banList[ banList.Size() - 1 ];
-			banList.RemoveAtIndex( banList.Size() - 1 );
+			banList[ index ] = banList.back();
+			banList.pop_back();
 			break;
 		}
 	}
@@ -1247,13 +1250,13 @@ void RakPeer::ClearBanList( void )
 	index = 0;
 	banListMutex.Lock();
 
-	for ( ; index < banList.Size(); index++ )
+	for ( ; index < banList.size(); index++ )
 	{
 		delete [] banList[ index ]->IP;
 		delete banList[ index ];
 	}
 
-	banList.Clear();
+	banList.clear();
 
 	banListMutex.Unlock();
 }
@@ -1284,14 +1287,14 @@ bool RakPeer::IsBanned( const char *IP )
 
 	banListMutex.Lock();
 
-	while ( banListIndex < banList.Size() )
+	while ( banListIndex < banList.size() )
 	{
 		if (banList[ banListIndex ]->timeout>0 && banList[ banListIndex ]->timeout<time)
 		{
 			// Delete expired ban
 			temp = banList[ banListIndex ];
-			banList[ banListIndex ] = banList[ banList.Size() - 1 ];
-			banList.RemoveAtIndex( banList.Size() - 1 );
+			banList[ banListIndex ] = banList.back();
+			banList.pop_back();
 			delete [] temp->IP;
 			delete temp;
 		}
@@ -1402,7 +1405,7 @@ void RakPeer::Ping( const char* host, unsigned short remotePort, bool onlyReplyO
 	bitStream.Write(RakNet::GetTime());
 
 	unsigned i;
-	for (i=0; i < messageHandlerList.Size(); i++)
+	for (i=0; i < messageHandlerList.size(); i++)
 		messageHandlerList[i]->OnDirectSocketSend((const char*)bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), playerId);
 	// No timestamp for 255.255.255.255
 	SocketLayer::Instance()->SendTo( connectionSocket, (const char*)bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), ( char* ) host, remotePort );
@@ -1788,7 +1791,7 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 		bitStream.Write((unsigned char)0); // Pad
 
 	unsigned i;
-	for (i=0; i < messageHandlerList.Size(); i++)
+	for (i=0; i < messageHandlerList.size(); i++)
 		messageHandlerList[i]->OnDirectSocketSend((const char*)bitStream.GetData(), bitStream.GetNumberOfBitsUsed(), playerId);
 	SocketLayer::Instance()->SendTo( connectionSocket, (const char*)bitStream.GetData(), bitStream.GetNumberOfBytesUsed(), ( char* ) host, remotePort );
 
@@ -2016,9 +2019,9 @@ float RakPeer::GetDecompressionRatio( void ) const
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::AttachPlugin( PluginInterface *plugin )
 {
-	if (messageHandlerList.GetIndexOf(plugin)==MAX_UNSIGNED_LONG)
+	if (std::find(messageHandlerList.begin(), messageHandlerList.end(), plugin)==messageHandlerList.end())
 	{
-		messageHandlerList.Insert(plugin);
+		messageHandlerList.push_back(plugin);
 		plugin->OnAttach(this);
 	}
 }
@@ -2033,14 +2036,13 @@ void RakPeer::DetachPlugin( PluginInterface *plugin )
 	if (plugin==0)
 		return;
 
-	unsigned int index;
-	index = messageHandlerList.GetIndexOf(plugin);
-	if (index!=MAX_UNSIGNED_LONG)
+	auto handler = std::find(messageHandlerList.begin(), messageHandlerList.end(), plugin);
+	if (handler!=messageHandlerList.end())
 	{
-		messageHandlerList[index]->OnDetach(this);
+		(*handler)->OnDetach(this);
 		// Unordered list so delete from end for speed
-		messageHandlerList[index]=messageHandlerList[messageHandlerList.Size()-1];
-		messageHandlerList.Del();
+		*handler=messageHandlerList.back();
+		messageHandlerList.pop_back();
 	}
 }
 
@@ -2827,7 +2829,7 @@ void RakPeer::CloseConnectionInternal( const PlayerID target, bool sendDisconnec
 					// Reserve this reliability layer for ourselves
 					//remoteSystemList[ i ].playerId = UNASSIGNED_PLAYER_ID;
 					
-					for (j=0; j < messageHandlerList.Size(); j++)
+					for (j=0; j < messageHandlerList.size(); j++)
 					{
 						messageHandlerList[j]->OnCloseConnection(this, target);
 					}
@@ -3232,7 +3234,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 
 	if (rakPeer->IsBanned( rakPeer->PlayerIDToDottedIP( playerId ) ))
 	{
-		for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
+		for (i=0; i < rakPeer->messageHandlerList.size(); i++)
 			rakPeer->messageHandlerList[i]->OnDirectSocketReceive(data, length*8, playerId);
 
 		char c[2];
@@ -3240,7 +3242,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		c[1] = 0; // Pad, some routers apparently block 1 byte packets
 
 		unsigned i;
-		for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
+		for (i=0; i < rakPeer->messageHandlerList.size(); i++)
 			rakPeer->messageHandlerList[i]->OnDirectSocketSend((char*)&c, 16, playerId);
 		SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (char*)&c, 2, playerId.binaryAddress, playerId.port );
 
@@ -3251,7 +3253,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	// Therefore, this datagram must be under 17 bits - otherwise it may be normal network traffic as the min size for a raknet send is 17 bits
 	if ((unsigned char)(data)[0] == (unsigned char) ID_OPEN_CONNECTION_REPLY && length <= sizeof(unsigned char)*2)
 	{
-		for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
+		for (i=0; i < rakPeer->messageHandlerList.size(); i++)
 			rakPeer->messageHandlerList[i]->OnDirectSocketReceive(data, length*8, playerId);
 
 		RakPeer::RequestedConnectionStruct *rcsFirst, *rcs;
@@ -3511,7 +3513,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	}
 	else
 	{
-		for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
+		for (i=0; i < rakPeer->messageHandlerList.size(); i++)
 			rakPeer->messageHandlerList[i]->OnDirectSocketReceive(data, length*8, playerId);
 
 		if (length > 512)
@@ -3542,7 +3544,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 				rakPeer->rakPeerMutexes[ RakPeer::offlinePingResponse_Mutex ].Unlock();
 
 				unsigned i;
-				for (i=0; i < rakPeer->messageHandlerList.Size(); i++)
+				for (i=0; i < rakPeer->messageHandlerList.size(); i++)
 					rakPeer->messageHandlerList[i]->OnDirectSocketSend((const char*)outBitStream.GetData(), outBitStream.GetNumberOfBytesUsed(), playerId);
 
 				SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (const char*)outBitStream.GetData(), outBitStream.GetNumberOfBytesUsed(), (char*)rakPeer->PlayerIDToDottedIP(playerId) , playerId.port );

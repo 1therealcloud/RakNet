@@ -20,7 +20,6 @@
 
 #include "SocketLayer.h"
 #include "MTUSize.h"
-#include "DS_List.h"
 #include "PacketPriority.h"
 #include "DS_Queue.h"
 #include "BitStream.h"
@@ -31,6 +30,7 @@
 #include "SimpleMutex.h"
 #include <atomic>
 #include <map>
+#include <vector>
 
 class PluginInterface;
 
@@ -80,7 +80,7 @@ public:
 	/// \param[in] MTUSize maximum datagram size
 	/// \retval true Success
 	/// \retval false Modified packet
-	bool HandleSocketReceiveFromConnectedPlayer( const char *buffer, int length, PlayerID playerId, DataStructures::List<PluginInterface*> &messageHandlerList, int MTUSize, bool *protocolViolation );
+	bool HandleSocketReceiveFromConnectedPlayer( const char *buffer, int length, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList, int MTUSize, bool *protocolViolation );
 
 	/// This allocates bytes and writes a user-level message to those bytes.
 	/// \param[out] data The message
@@ -105,7 +105,7 @@ public:
 	/// \param[in] MTUSize maximum datagram size
 	/// \param[in] time current system time
 	/// \param[in] messageHandlerList A list of registered plugins
-	void Update(  SOCKET s, PlayerID playerId, int MTUSize, RakNetTimeNS time, DataStructures::List<PluginInterface*> &messageHandlerList );
+	void Update(  SOCKET s, PlayerID playerId, int MTUSize, RakNetTimeNS time, std::vector<PluginInterface*> &messageHandlerList );
 
 	/// If Read returns -1 and this returns true then a modified packetwas detected
 	/// \return true when a modified packet is detected
@@ -153,7 +153,7 @@ private:
 	/// \param[in] playerId Who we are sending to
 	/// \param[in] messageHandlerList A list of registered plugins
 	/// \return The number of messages sent
-	unsigned GenerateDatagram( RakNet::BitStream *output, int MTUSize, bool *reliableDataSent, RakNetTimeNS time, PlayerID playerId, DataStructures::List<PluginInterface*> &messageHandlerList );
+	unsigned GenerateDatagram( RakNet::BitStream *output, int MTUSize, bool *reliableDataSent, RakNetTimeNS time, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList );
 
 	/// Send the contents of a bitstream to the socket
 	/// \param[in] s The socket used for sending data
@@ -184,12 +184,6 @@ private:
 
 	/// Parse an internalPacket and figure out how many header bits would be written.  Returns that number
 	int GetBitStreamHeaderLength( const InternalPacket *const internalPacket );
-
-	/// Search the specified list for sequenced packets on the specified ordering channel, optionally skipping those with splitPacketId, and delete them
-	void DeleteSequencedPacketsInList( unsigned char orderingChannel, DataStructures::List<InternalPacket*>&theList, int splitPacketId = -1 );
-
-	/// Search the specified list for sequenced packets with a value less than orderingIndex and delete them
-	void DeleteSequencedPacketsInList( unsigned char orderingChannel, DataStructures::Queue<InternalPacket*>&theList );
 
 	/// Returns true if newPacketOrderingIndex is older than the waitingForPacketOrderingIndex
 	bool IsOlderOrderedPacket( OrderingIndexType newPacketOrderingIndex, OrderingIndexType waitingForPacketOrderingIndex );
@@ -325,7 +319,7 @@ private:
 		int length;
 		RakNetTimeNS sendTime;
 	};
-	DataStructures::List<DataAndTime*> delayList;
+	std::vector<DataAndTime*> delayList;
 
 	// Internet simulator
 	double maxSendBPS;
