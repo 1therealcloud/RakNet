@@ -3193,10 +3193,23 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 		}
 #ifndef SAMPSRV
 		// for samp compatibility
-		// cache the cookie for the connection retry
+		// ask again at once with the server's cookie
 		else if ( (unsigned char)data[0] == ID_OPEN_CONNECTION_COOKIE && length == sizeof(unsigned char)+sizeof(unsigned short) )
 		{
-			memcpy( &openConnectionCookie, data + 1, sizeof(openConnectionCookie) );
+			unsigned short cookie;
+			memcpy( &cookie, data + 1, sizeof(cookie) );
+			if ( cookie != openConnectionCookie )
+			{
+				openConnectionCookie = cookie;
+				RakPeer::RequestedConnectionStruct *rcsFirst = rakPeer->requestedConnectionList.ReadLock();
+				for ( RakPeer::RequestedConnectionStruct *rcs = rcsFirst; rcs; rcs = rakPeer->requestedConnectionList.ReadLock() )
+				{
+					if ( rcs->playerId == playerId )
+						rcs->nextRequestTime = 0;
+				}
+				if ( rcsFirst )
+					rakPeer->requestedConnectionList.CancelReadLock( rcsFirst );
+			}
 		}
 #endif
 	}
