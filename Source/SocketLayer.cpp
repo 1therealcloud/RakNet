@@ -529,6 +529,27 @@ void SocketLayer::GetMyIP( char ipList[ 10 ][ 16 ] )
 	freeaddrinfo( addresses );
 }
 
+unsigned int SocketLayer::GetMyAddress( void )
+{
+	unsigned int binaryAddress = htonl( INADDR_LOOPBACK );
+	SOCKET s = socket( AF_INET, SOCK_DGRAM, 0 );
+	if ( s == INVALID_SOCKET )
+		return binaryAddress;
+
+	// Nothing is sent here, the system only picks the address to send from. The other one is reserved for examples
+	sockaddr_in sa;
+	socklen_t len = sizeof( sa );
+	memset( &sa, 0, sizeof( sa ) );
+	sa.sin_family = AF_INET;
+	sa.sin_port = htons( 9 );
+	sa.sin_addr.s_addr = inet_addr( "192.0.2.1" );
+	if ( connect( s, ( sockaddr* ) & sa, sizeof( sa ) ) == 0 && getsockname( s, ( sockaddr* ) & sa, &len ) == 0 )
+		binaryAddress = sa.sin_addr.s_addr;
+
+	closesocket( s );
+	return binaryAddress;
+}
+
 unsigned short SocketLayer::GetLocalPort ( SOCKET s )
 {
 	sockaddr_in sa;

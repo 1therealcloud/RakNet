@@ -95,6 +95,10 @@ public:
 	/// \param[in] ipList An array of ip address in dotted notation.
 	void GetMyIP( char ipList[ 10 ][ 16 ] );
 	
+	/// The address this computer sends from, without asking for its name as GetMyIP does
+	/// \return The address in binary format, the loopback one without a network
+	unsigned int GetMyAddress( void );
+	
 	/// Call sendto (UDP obviously)
 	/// \param[in] s the socket
 	/// \param[in] data The byte buffer to send 

@@ -239,12 +239,9 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 
 		ClearBufferedCommands();
 
-		char ipList[ 10 ][ 16 ];
-		memset( ipList, 0, sizeof( ipList ) );
-		SocketLayer::Instance()->GetMyIP( ipList );
 		myPlayerId.port = localPort;
 		if (forceHostAddress==0 || forceHostAddress[0]==0)
-			myPlayerId.binaryAddress = inet_addr( ipList[ 0 ] );
+			myPlayerId.binaryAddress = SocketLayer::Instance()->GetMyAddress();
 		else
 			myPlayerId.binaryAddress = inet_addr( forceHostAddress );
 		{
