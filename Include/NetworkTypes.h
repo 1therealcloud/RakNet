@@ -18,9 +18,26 @@
 #ifndef __NETWORK_TYPES_H
 #define __NETWORK_TYPES_H
 
-#include "RakNetDefines.h"
 #include "Export.h"
 #include <chrono>
+
+/// Makes RakNet threadsafe
+/// Define this if you use the same instance of RakPeer from multiple threads
+/// Otherwise leave it undefined, since it makes things an order of magnitude slower.
+/// Disabled by default
+// #define _RAKNET_THREADSAFE
+
+/// Define __BITSTREAM_NATIVE_END to NOT support endian swapping in the BitStream class.  This is faster and is what you should use
+/// unless you actually plan to have different endianness systems connect to each other
+/// Enabled by default.
+#define __BITSTREAM_NATIVE_END
+
+/// Maximum (stack) size to use with _alloca before using new and delete instead.
+#define MAX_ALLOCA_STACK_ALLOCATION 1048576
+
+/// Maximum (stack) size RakPeer::HandleRPCPacket copies RPC data to with _alloca.  It runs in the user's thread from Receive,
+/// whose stack (1 MB by default on Windows) can not take MAX_ALLOCA_STACK_ALLOCATION on top of the game's own frames.
+#define MAX_RPC_ALLOCA_STACK_ALLOCATION 65536
 
 /// Forward declaration
 namespace RakNet

@@ -18,7 +18,6 @@
 #ifndef __BITSTREAM_H
 #define __BITSTREAM_H
 
-#include "RakNetDefines.h"
 #include "Export.h"
 #include "NetworkTypes.h"
 #include <assert.h>

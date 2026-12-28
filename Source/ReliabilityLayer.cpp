@@ -17,8 +17,8 @@
 #include "ReliabilityLayer.h"
 #include "SocketLayer.h"
 #include "PluginInterface.h"
-#include "RakAssert.h"
 #include "PacketEnumerations.h"
+#include <assert.h>
 #include <stdio.h>
 #include <string.h>
 #ifndef _RELEASE
@@ -310,7 +310,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 		{
 			if (incomingAcks.ranges[i].minIndex>incomingAcks.ranges[i].maxIndex)
 			{
-				RakAssert(incomingAcks.ranges[i].minIndex<=incomingAcks.ranges[i].maxIndex);
+				assert(incomingAcks.ranges[i].minIndex<=incomingAcks.ranges[i].maxIndex);
 				return false;
 			}
 
@@ -1169,7 +1169,7 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 				goto END_OF_GENERATE_FRAME;
 			}
 
-			RakAssert(internalPacket->priority >= 0);
+			assert(internalPacket->priority >= 0);
 
 #ifdef _DEBUG_LOGGER
 			{
@@ -2021,7 +2021,7 @@ void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacke
 	}
 	else
 	{
-		RakAssert(internalPacket->nextActionTime!=0);
+		assert(internalPacket->nextActionTime!=0);
 
 		resendQueue.push_back( internalPacket );
 	}

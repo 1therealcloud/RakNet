@@ -14,7 +14,6 @@
 /// Software Foundation; either version 2 of the License, or (at your
 /// option) any later version.
 
-#include "RakNetDefines.h"
 #include "RakPeer.h"
 #include "NetworkTypes.h"
 
@@ -26,6 +25,7 @@
 #include <pthread.h>
 #endif
 #include <algorithm>
+#include <assert.h>
 #include <thread>
 #include <ctype.h> // toupper
 #include <stdio.h>
@@ -36,7 +36,6 @@
 #include "PluginInterface.h"
 #include "StringCompressor.h"
 #include "NetworkTypes.h"
-#include "RakAssert.h"
 
 #if !defined ( __APPLE__ ) && !defined ( __APPLE_CC__ )
 #include <malloc.h>
@@ -1701,7 +1700,7 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::SetSplitMessageProgressInterval(int interval)
 {
-	RakAssert(interval>=0);
+	assert(interval>=0);
 	splitMessageProgressInterval=interval;
 	for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
 		remoteSystemList[ i ].reliabilityLayer.SetSplitMessageProgressInterval(splitMessageProgressInterval);
@@ -1715,7 +1714,7 @@ void RakPeer::SetSplitMessageProgressInterval(int interval)
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::SetUnreliableTimeout(RakNetTime timeoutMS)
 {
-	RakAssert(timeoutMS>=0);
+	assert(timeoutMS>=0);
 	unreliableTimeout=timeoutMS;
 	for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
 		remoteSystemList[ i ].reliabilityLayer.SetUnreliableTimeout(unreliableTimeout);
@@ -1914,7 +1913,7 @@ void RakPeer::PushBackPacket( Packet *packet, bool pushAtHead)
 #ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[packetPool_Mutex].Lock();
 #endif
-	RakAssert(packet);
+	assert(packet);
 	if (pushAtHead)
 		packetPool.push_front(packet);
 	else
@@ -3414,7 +3413,7 @@ bool RakPeer::RunUpdateCycle( void )
 		if ( remoteSystemList[ remoteSystemIndex ].isActive )
 		{
 			playerId = remoteSystemList[ remoteSystemIndex ].playerId;
-			RakAssert(playerId!=UNASSIGNED_PLAYER_ID);
+			assert(playerId!=UNASSIGNED_PLAYER_ID);
 
 			// Found an active remote system
 			remoteSystem = remoteSystemList + remoteSystemIndex;
