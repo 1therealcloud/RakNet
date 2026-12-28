@@ -2354,6 +2354,7 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 			}
 
 			remoteSystem->pingAndClockDifferentialWriteIndex = 0;
+			remoteSystem->ignoredPings = 0;
 			remoteSystem->lowestPing = 65535;
 			remoteSystem->nextPingTime = 0; // Ping immediately
 			remoteSystem->weInitiatedTheConnection = false;
@@ -3632,9 +3633,10 @@ bool RakPeer::RunUpdateCycle( void )
 							ping=0;
 						lastPing = remoteSystem->pingAndClockDifferential[ remoteSystem->pingAndClockDifferentialWriteIndex ].pingTime;
 
-						// Ignore super high spikes in the average
-						if ( lastPing <= 0 || ( ( ping < ( lastPing * 3 ) ) && ping < 1200 ) )
+						// Ignore super high spikes in the average, but the second in a row is the new ping
+						if ( lastPing <= 0 || ( ( ping < ( lastPing * 3 ) ) && ping < 1200 ) || ( ping < 10000 && ++remoteSystem->ignoredPings >= 2 ) )
 						{
+							remoteSystem->ignoredPings = 0;
 							remoteSystem->pingAndClockDifferential[ remoteSystem->pingAndClockDifferentialWriteIndex ].pingTime = ( unsigned short ) ping;
 							// Thanks to Chris Taylor (cat02e@fsu.edu) for the improved timestamping algorithm
 							remoteSystem->pingAndClockDifferential[ remoteSystem->pingAndClockDifferentialWriteIndex ].clockDifferential = sendPongTime - ( timeMS + sendPingTime ) / 2;

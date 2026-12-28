@@ -521,6 +521,7 @@ public:
 		std::atomic<int> pingAndClockDifferentialWriteIndex;  /// The index we are writing into the pingAndClockDifferential circular buffer
 		std::atomic<unsigned short> lowestPing; ///The lowest ping value encountered
 		RakNetTime nextPingTime;  /// When to next ping this player
+		unsigned char ignoredPings; /// How many pings in a row were ignored as spikes
 		RakNetTime lastReliableSend; /// When did the last reliable send occur.  Reliable sends must occur at least once every timeoutTime/2 units to notice disconnects
 		RakNet::BitStream staticData; /// static data.  Only used by the user thread.
 		RakNetTime connectionTime; /// connection time, if active.
