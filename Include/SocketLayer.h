@@ -65,6 +65,9 @@ public:
 	/// \return A new socket used for accepting clients 
 	SOCKET CreateBoundSocket( unsigned short port, bool blockingSocket, const char *forceHostAddress );
 
+	/// Find the address of a host
+	/// \param[in] domainName The host's name or its address in dotted notation
+	/// \return The address in dotted notation, 0 if there's none. It stays until the next call in this thread
 	const char* DomainNameToIP( const char *domainName );
 	
 	/// Read data from a socket 

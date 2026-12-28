@@ -26,11 +26,12 @@
 #include <assert.h>
 #include <thread>
 
+#include <string.h> // memset
+
 #ifdef _WIN32
 #include <process.h>
 typedef int socklen_t;
 #else
-#include <string.h> // memcpy
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/select.h>
@@ -247,18 +248,19 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 
 const char* SocketLayer::DomainNameToIP( const char *domainName )
 {
-	struct hostent * phe = gethostbyname( domainName );
+	static thread_local char ip[ INET_ADDRSTRLEN ];
+	addrinfo hints, *addresses;
 
-	if ( phe == 0 || phe->h_addr_list[ 0 ] == 0 )
-	{
+	memset( &hints, 0, sizeof( hints ) );
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_DGRAM;
+
+	if ( getaddrinfo( domainName, 0, &hints, &addresses ) != 0 )
 		return 0;
-	}
 
-	struct in_addr addr;
-
-	memcpy( &addr, phe->h_addr_list[ 0 ], sizeof( struct in_addr ) );
-
-	return inet_ntoa( addr );
+	const char *result = inet_ntop( AF_INET, &( ( sockaddr_in* ) addresses->ai_addr )->sin_addr, ip, sizeof( ip ) );
+	freeaddrinfo( addresses );
+	return result;
 }
 
 #ifdef SAMPSRV
@@ -516,34 +518,20 @@ void SocketLayer::GetMyIP( char ipList[ 10 ][ 16 ] )
 		return ;
 	}
 
-	struct hostent *phe = gethostbyname( ac );
+	addrinfo hints, *addresses;
 
-	if ( phe == 0 )
-	{
-#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "gethostbyname failed:Error code - %d\n%s", dwIOError, messageBuffer );
+	memset( &hints, 0, sizeof( hints ) );
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_DGRAM;
 
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
-
+	if ( getaddrinfo( ac, 0, &hints, &addresses ) != 0 )
 		return ;
-	}
 
-	for ( int i = 0; phe->h_addr_list[ i ] != 0 && i < 10; ++i )
-	{
+	int i = 0;
+	for ( addrinfo *address = addresses; address != 0 && i < 10; address = address->ai_next, ++i )
+		inet_ntop( AF_INET, &( ( sockaddr_in* ) address->ai_addr )->sin_addr, ipList[ i ], sizeof( ipList[ i ] ) );
 
-		struct in_addr addr;
-
-		memcpy( &addr, phe->h_addr_list[ i ], sizeof( struct in_addr ) );
-		strcpy( ipList[ i ], inet_ntoa( addr ) );
-	}
+	freeaddrinfo( addresses );
 }
 
 unsigned short SocketLayer::GetLocalPort ( SOCKET s )
