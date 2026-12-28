@@ -603,6 +603,11 @@ PlayerIndex RakClient::GetPlayerIndex( void )
 	return localPlayerIndex;
 }
 
+void RakClient::SetReceiveCallback( void ( *callback )( void ) )
+{
+	RakPeer::SetReceiveCallback( callback );
+}
+
 #ifdef _MSC_VER
 #pragma warning( pop )
 #endif

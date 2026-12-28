@@ -74,10 +74,19 @@ public:
 	/// \return Returns true if you successfully read data, false on error.
 	int RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode );
 	
-	/// Wait until there is something to read
+	/// Create a socket that only hears itself, to end WaitForData from another thread
+	/// \return The socket, INVALID_SOCKET on failure
+	SOCKET CreateWakeSocket( void );
+	
+	/// End the current or the next WaitForData
+	/// \param[in] wakeSocket A socket from CreateWakeSocket
+	void Wake( const SOCKET wakeSocket );
+	
+	/// Wait until there is something to read or Wake is called
 	/// \param[in] s the socket 
+	/// \param[in] wakeSocket A socket from CreateWakeSocket or INVALID_SOCKET
 	/// \param[in] ms The longest time to wait
-	void WaitForData( const SOCKET s, int ms );
+	void WaitForData( const SOCKET s, const SOCKET wakeSocket, int ms );
 	
 	/// Retrieve all local IP address in a string format.
 	/// \param[in] ipList An array of ip address in dotted notation.

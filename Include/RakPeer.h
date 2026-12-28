@@ -300,6 +300,10 @@ public:
 	/// Ping the remote systems every so often, or not. This is off by default.  Can be called anytime.
 	/// \param[in] doPing True to start occasional pings.  False to stop them.
 	void SetOccasionalPing( bool doPing );
+
+	/// Set a function to run when there are new packets for Receive, so that the user thread can wait for them
+	/// \param[in] callback The function, 0 for none.  It runs in the network thread and must not call RakNet
+	void SetReceiveCallback( void ( *callback )( void ) );
 	
 	// --------------------------------------------------------------------------------------------Static Data Functions - Functions dealing with API defined synchronized memory--------------------------------------------------------------------------------------------
 	/// All systems have a block of data associated with them, for user use.  This block of data can be used to easily 
@@ -715,6 +719,16 @@ protected:
 	int threadSleepTimer;
 
 	SOCKET connectionSocket;
+	/// Ends the network thread's wait when there is something to send
+	SOCKET wakeSocket;
+	/// True from the wake up until the network thread gets to the buffered commands
+	std::atomic<bool> wakePending;
+	void WakeNetworkThread(void);
+
+	/// Runs in the network thread when there are new packets for Receive
+	std::atomic<void (*)(void)> receiveCallback;
+	/// Only for the network thread
+	bool packetsAdded;
 
 	// Nobody would use the internet simulator in a final build.
 #ifndef _RELEASE

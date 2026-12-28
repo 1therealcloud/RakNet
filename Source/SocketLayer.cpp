@@ -377,17 +377,59 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	return 0; // no data
 }
 
-void SocketLayer::WaitForData( const SOCKET s, int ms )
+SOCKET SocketLayer::CreateWakeSocket( void )
+{
+	SOCKET wakeSocket = CreateBoundSocket( 0, false, "127.0.0.1" );
+	if ( wakeSocket == INVALID_SOCKET )
+		return INVALID_SOCKET;
+
+	sockaddr_in sa;
+	socklen_t len = sizeof( sa );
+	// Connected to itself it gets nothing from others
+	if ( getsockname( wakeSocket, ( sockaddr* ) & sa, &len ) != 0 || connect( wakeSocket, ( sockaddr* ) & sa, len ) != 0 )
+	{
+		closesocket( wakeSocket );
+		return INVALID_SOCKET;
+	}
+
+	return wakeSocket;
+}
+
+void SocketLayer::Wake( const SOCKET wakeSocket )
+{
+	const char c = 0;
+	if ( wakeSocket != INVALID_SOCKET )
+		send( wakeSocket, &c, sizeof( c ), 0 );
+}
+
+void SocketLayer::WaitForData( const SOCKET s, const SOCKET wakeSocket, int ms )
 {
 	fd_set readSet;
 	FD_ZERO( &readSet );
 	FD_SET( s, &readSet );
+	SOCKET highest = s;
+	if ( wakeSocket != INVALID_SOCKET )
+	{
+		FD_SET( wakeSocket, &readSet );
+		if ( wakeSocket > highest )
+			highest = wakeSocket;
+	}
 	timeval timeout;
 	timeout.tv_sec = ms / 1000;
 	timeout.tv_usec = ( ms % 1000 ) * 1000;
 
-	if ( select( (int) s + 1, &readSet, 0, 0, &timeout ) == SOCKET_ERROR )
+	if ( select( (int) highest + 1, &readSet, 0, 0, &timeout ) == SOCKET_ERROR )
+	{
 		std::this_thread::sleep_for( std::chrono::milliseconds( ms ) );
+		return;
+	}
+
+	if ( wakeSocket != INVALID_SOCKET && FD_ISSET( wakeSocket, &readSet ) )
+	{
+		char c[ 8 ];
+		while ( recv( wakeSocket, c, sizeof( c ), 0 ) > 0 )
+			;
+	}
 }
 
 #ifdef _MSC_VER

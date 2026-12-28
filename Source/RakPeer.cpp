@@ -125,6 +125,10 @@ RakPeer::RakPeer()
 	isMainLoopThreadActive = false;
 	occasionalPing = false;
 	connectionSocket = INVALID_SOCKET;
+	wakeSocket = INVALID_SOCKET;
+	wakePending = false;
+	receiveCallback = 0;
+	packetsAdded = false;
 	myPlayerId = UNASSIGNED_PLAYER_ID;
 	allowConnectionResponseIPMigration = false;
 	incomingPasswordLength=0;
@@ -228,6 +232,10 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 		endThreads = false;
 		// Create the threads
 		threadSleepTimer = _threadSleepTimer;
+		// Without it what goes out waits for the end of threadSleepTimer
+		if ( wakeSocket == INVALID_SOCKET )
+			wakeSocket = SocketLayer::Instance()->CreateWakeSocket();
+		wakePending = false;
 
 		ClearBufferedCommands();
 
@@ -485,6 +493,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	{
 		// Stop the threads
 		endThreads = true;
+		WakeNetworkThread();
 	}
 
 	while ( isMainLoopThreadActive )
@@ -538,6 +547,12 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	{
 		closesocket( connectionSocket );
 		connectionSocket = INVALID_SOCKET;
+	}
+
+	if ( wakeSocket != INVALID_SOCKET )
+	{
+		closesocket( wakeSocket );
+		wakeSocket = INVALID_SOCKET;
 	}
 
 	ClearBufferedCommands();
@@ -1382,6 +1397,12 @@ void RakPeer::SetOccasionalPing( bool doPing )
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void RakPeer::SetReceiveCallback( void ( *callback )( void ) )
+{
+	receiveCallback = callback;
+}
+
+// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Description:
 // All systems have a block of data associated with them, for user use.  This block of data can be used to easily
 // specify typical system data that you want to know on connection, such as the player's name.
@@ -2067,6 +2088,7 @@ bool RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort
 	memcpy(rcs->outgoingPassword, passwordData, passwordDataLength);
 	rcs->outgoingPasswordLength=(unsigned char) passwordDataLength;
 	requestedConnectionList.WriteUnlock();
+	WakeNetworkThread();
 
 #ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[requestedConnectionList_Mutex].unlock();
@@ -2639,6 +2661,7 @@ void RakPeer::CloseConnectionInternal( const PlayerID target, bool sendDisconnec
 			bcs->data=0;
 			bcs->orderingChannel=orderingChannel;
 			bufferedCommands.WriteUnlock();
+			WakeNetworkThread();
 #ifdef _RAKNET_THREADSAFE
 			rakPeerMutexes[bufferedCommands_Mutex].unlock();
 #endif
@@ -2672,6 +2695,7 @@ void RakPeer::SendBuffered( const char *data, int numberOfBitsToSend, PacketPrio
 	bcs->connectionMode=connectionMode;
 	bcs->command=BufferedCommandStruct::BCS_SEND;
 	bufferedCommands.WriteUnlock();
+	WakeNetworkThread();
 
 	rakPeerMutexes[bufferedCommands_Mutex].unlock();
 }
@@ -2800,6 +2824,14 @@ inline void RakPeer::AddPacketToProducer(Packet *p)
 	Packet **packetPtr=packetSingleProducerConsumer.WriteLock();
 	*packetPtr=p;
 	packetSingleProducerConsumer.WriteUnlock();
+	packetsAdded=true;
+}
+// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void RakPeer::WakeNetworkThread(void)
+{
+	// One wake up is enough for everything sent until the thread takes it
+	if ( wakePending.exchange( true ) == false )
+		SocketLayer::Instance()->Wake( wakeSocket );
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #ifdef _MSC_VER
@@ -3792,11 +3824,19 @@ void* UpdateNetworkLoop( void* arguments )
 	while ( rakPeer->endThreads == false )
 	{
 		rakPeer->RunUpdateCycle();
-		// Incoming data ends the wait early
+		if ( rakPeer->packetsAdded )
+		{
+			rakPeer->packetsAdded = false;
+			if ( void ( *callback )( void ) = rakPeer->receiveCallback )
+				callback();
+		}
+		// Incoming data and new buffered commands end the wait early
 		if ( rakPeer->threadSleepTimer > 0 )
-			SocketLayer::Instance()->WaitForData( rakPeer->connectionSocket, rakPeer->threadSleepTimer );
+			SocketLayer::Instance()->WaitForData( rakPeer->connectionSocket, rakPeer->wakeSocket, rakPeer->threadSleepTimer );
 		else if ( rakPeer->threadSleepTimer == 0 )
 			std::this_thread::yield();
+		// Before the commands are read, a later one wakes the thread again
+		rakPeer->wakePending = false;
 	}
 
 	rakPeer->isMainLoopThreadActive = false;

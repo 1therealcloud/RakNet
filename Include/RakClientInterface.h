@@ -394,6 +394,10 @@ public:
 	/// @internal 
 	/// Retrieve the player index corresponding to this client. 
 	virtual PlayerIndex GetPlayerIndex( void )=0;
+
+	/// Set a function to run when there are new packets for Receive, so that the user thread can wait for them
+	/// \param[in] callback The function, 0 for none.  It runs in the network thread and must not call RakNet
+	virtual void SetReceiveCallback( void ( *callback )( void ) )=0;
 };
 
 #endif
