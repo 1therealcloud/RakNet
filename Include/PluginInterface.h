@@ -25,17 +25,22 @@ struct InternalPacket;
 enum PluginReceiveResult
 {
 	// The plugin used this message and it shouldn't be given to the user.
-	RR_STOP_PROCESSING_AND_DEALLOCATE=0,
+	RR_STOP_PROCESSING_AND_DEALLOCATE,
 
 	// This message will be processed by other plugins, and at last by the user.
 	RR_CONTINUE_PROCESSING,
 
 	// The plugin is going to hold on to this message.  Do not deallocate it but do not pass it to other plugins either.
-	RR_STOP_PROCESSING,
+	RR_STOP_PROCESSING
 };
 
 #include "NetworkTypes.h"
 #include "Export.h"
+
+#ifdef _MSC_VER
+#pragma warning( push )
+#pragma warning( disable : 4100 ) // warning C4100: <variable name> : unreferenced formal parameter
+#endif
 
 /// \defgroup PLUGINS_GROUP PluginInterface
 
@@ -53,46 +58,46 @@ class RAK_DLL_EXPORT PluginInterface
 public:
 	/// Called when the interface is attached
 	/// \param[in] peer the instance of RakPeer that is calling Receive
-	virtual void OnAttach(RakPeerInterface *peer);
+	virtual void OnAttach(RakPeerInterface *peer) {}
 
 	/// Called when the interface is detached
 	/// \param[in] peer the instance of RakPeer that is calling Receive
-	virtual void OnDetach(RakPeerInterface *peer);
+	virtual void OnDetach(RakPeerInterface *peer) {}
 
 	/// Called when RakPeer is initialized
 	/// \param[in] peer the instance of RakPeer that is calling Receive
-	virtual void OnInitialize(RakPeerInterface *peer);
+	virtual void OnInitialize(RakPeerInterface *peer) {}
 
-	/// Update is called every time a packet is checked for .
+	/// Update is called every time a packet is checked for.
 	/// \param[in] peer - the instance of RakPeer that is calling Receive
-	virtual void Update(RakPeerInterface *peer);
+	virtual void Update(RakPeerInterface *peer) {}
 
 	/// OnReceive is called for every packet.
 	/// \param[in] peer the instance of RakPeer that is calling Receive
 	/// \param[in] packet the packet that is being returned to the user
 	/// \return True to allow the game and other plugins to get this message, false to absorb it
-	virtual PluginReceiveResult OnReceive(RakPeerInterface *peer, Packet *packet);
+	virtual PluginReceiveResult OnReceive(RakPeerInterface *peer, Packet *packet) { return RR_CONTINUE_PROCESSING; }
 
 	/// Called when RakPeer is shutdown
 	/// \param[in] peer the instance of RakPeer that is calling Receive
-	virtual void OnDisconnect(RakPeerInterface *peer);
+	virtual void OnDisconnect(RakPeerInterface *peer) {}
 
 	/// Called when a connection is dropped because the user called RakPeer::CloseConnection() for a particular system
 	/// \param[in] peer the instance of RakPeer that is calling Receive
 	/// \param[in] playerId The system whose connection was closed
-	virtual void OnCloseConnection(RakPeerInterface *peer, PlayerID playerId);
+	virtual void OnCloseConnection(RakPeerInterface *peer, PlayerID playerId) {}
 
 	/// Called on a send to the socket, per datagram, that does not go through the reliability layer
 	/// \param[in] data The data being sent
 	/// \param[in] bitsUsed How many bits long \a data is
 	/// \param[in] remoteSystemID Which system this message is being sent to
-	virtual void OnDirectSocketSend(const char *data, const unsigned bitsUsed, PlayerID remoteSystemID);
+	virtual void OnDirectSocketSend(const char *data, const unsigned bitsUsed, PlayerID remoteSystemID) {}
 	
 	/// Called on a receive from the socket, per datagram, that does not go through the reliability layer
 	/// \param[in] data The data being sent
 	/// \param[in] bitsUsed How many bits long \a data is
 	/// \param[in] remoteSystemID Which system this message is being sent to
-	virtual void OnDirectSocketReceive(const char *data, const unsigned bitsUsed, PlayerID remoteSystemID);
+	virtual void OnDirectSocketReceive(const char *data, const unsigned bitsUsed, PlayerID remoteSystemID) {}
 	
 	/// Called on a send or recieve within the reliability layer
 	/// \param[in] internalPacket The user message, along with all send data.
@@ -100,8 +105,11 @@ public:
 	/// \param[in] remoteSystemID The player we sent or got this packet from
 	/// \param[in] time The current time as returned by RakNet::GetTime()
 	/// \param[in] isSend Is this callback representing a send event or receive event?
-	virtual void OnInternalPacket(InternalPacket *internalPacket, unsigned frameNumber, PlayerID remoteSystemID, RakNetTime time, bool isSend);
+	virtual void OnInternalPacket(InternalPacket *internalPacket, unsigned frameNumber, PlayerID remoteSystemID, RakNetTime time, bool isSend) {}
 };
 
+#ifdef _MSC_VER
+#pragma warning( pop )
 #endif
 
+#endif
