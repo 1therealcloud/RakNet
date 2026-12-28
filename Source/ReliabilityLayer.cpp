@@ -54,6 +54,9 @@ static const float PING_MULTIPLIER_TO_RESEND=3.0; // So internet ping variation 
 static const RakNetTime MIN_PING_TO_RESEND=30; // So system timer changes and CPU lag don't send needless resends
 static const RakNetTimeNS TIME_TO_NEW_SAMPLE=500000; // How many ns to wait before starting a new sample.  This way buffers have time to overflow or relax at the new send rate, if they are indeed going to overflow.
 static const RakNetTimeNS MAX_TIME_TO_SAMPLE=250000; // How many ns to sample the connection before deciding on a course of action(increase or decrease throughput). You must be at full send rate the whole time
+#ifndef SAMPSRV
+static const unsigned MAX_HOLES_KEPT=16384; // Half of the numbers that aren't taken for old ones
+#endif
 
 #ifdef _MSC_VER
 #pragma warning( push )
@@ -483,7 +486,14 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			}
 
 			// Pop all expired times.  0 means we got the packet, in which case we don't track this index either.
+#ifdef SAMPSRV
 			while ( hasReceivedPacketQueue.size()>0 && hasReceivedPacketQueue.front() < time )
+#else
+			// What comes after its time is up is dropped as a duplicate, though it's acknowledged. A message of a higher
+			// priority may get ahead of everything that waits on the server for longer than that, so keep the holes while there's room
+			while ( hasReceivedPacketQueue.size()>0 && ( hasReceivedPacketQueue.front() == 0 ||
+				( hasReceivedPacketQueue.front() < time && hasReceivedPacketQueue.size() > MAX_HOLES_KEPT ) ) )
+#endif
 			{
 				hasReceivedPacketQueue.pop_front();
 				++receivedPacketsBaseIndex;
