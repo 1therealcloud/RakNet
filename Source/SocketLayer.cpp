@@ -51,12 +51,6 @@ typedef int socklen_t;
 #define DATAGRAM_BUFFER_SIZE ( MAXIMUM_MTU_SIZE + 1 )
 #endif
 
-bool SocketLayer::socketLayerStarted = false;
-#ifdef _WIN32
-WSADATA SocketLayer::winsockInfo;
-#endif
-SocketLayer SocketLayer::I;
-
 #ifdef _WIN32
 extern void __stdcall ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
 #else
@@ -82,30 +76,22 @@ static void PrintSocketError( const char *function )
 
 SocketLayer::SocketLayer()
 {
-	if ( socketLayerStarted == false )
-	{
 #ifdef _WIN32
+	WSADATA winsockInfo;
 
-		if ( WSAStartup( MAKEWORD( 2, 2 ), &winsockInfo ) != 0 )
-		{
-			PrintSocketError( "WSAStartup" );
-		}
-
-#endif
-		socketLayerStarted = true;
+	if ( WSAStartup( MAKEWORD( 2, 2 ), &winsockInfo ) != 0 )
+	{
+		PrintSocketError( "WSAStartup" );
 	}
+#endif
 }
 
-SocketLayer::~SocketLayer()
+SocketLayer* SocketLayer::Instance()
 {
-	if ( socketLayerStarted == true )
-	{
-#ifdef _WIN32
-		WSACleanup();
-#endif
-
-		socketLayerStarted = false;
-	}
+	// Not a global: in a dll that would call WSAStartup from DllMain, which can hang.
+	// WSACleanup isn't allowed there either, the system does it at exit
+	static SocketLayer instance;
+	return &instance;
 }
 
 SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHostAddress )

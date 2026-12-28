@@ -46,18 +46,9 @@ class SocketLayer
 
 public:
 	
-	/// Default Constructor
-	SocketLayer();
-	
-	/// Destructor	
-	~SocketLayer();
-	
 	// Get the singleton instance of the Socket Layer.
 	/// \return unique instance 
-	static inline SocketLayer* Instance()
-	{
-		return & I;
-	}
+	static SocketLayer* Instance();
 	
 	// Creates a bound socket to listen for incoming connections on the specified port
 	/// \param[in] port the port number 
@@ -123,11 +114,7 @@ public:
 	unsigned short GetLocalPort ( SOCKET s );
 private:
 	
-	static bool socketLayerStarted;
-#ifdef _WIN32
-	static WSADATA winsockInfo;
-#endif
-	static SocketLayer I;
+	SocketLayer();
 };
 
 #endif
