@@ -93,7 +93,7 @@ SocketLayer* SocketLayer::Instance()
 SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHostAddress )
 {
 	SOCKET listenSocket;
-	sockaddr_in listenerSocketAddress;
+	sockaddr_in listenerSocketAddress = {};
 	int ret;
 
 	listenSocket = socket( AF_INET, SOCK_DGRAM, 0 );
@@ -156,6 +156,12 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHos
 	if (forceHostAddress && forceHostAddress[0])
 	{
 		listenerSocketAddress.sin_addr.s_addr = inet_addr( forceHostAddress );
+		if ( listenerSocketAddress.sin_addr.s_addr == INADDR_NONE )
+		{
+			// Linux would bind it as the broadcast address and nothing would arrive
+			closesocket( listenSocket );
+			return INVALID_SOCKET;
+		}
 	}
 	else
 	{
@@ -344,7 +350,7 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 	}
 
 	int len;
-	sockaddr_in sa;
+	sockaddr_in sa = {};
 	sa.sin_port = htons( port );
 	sa.sin_addr.s_addr = binaryAddress;
 	sa.sin_family = AF_INET;
