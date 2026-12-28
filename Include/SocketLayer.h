@@ -37,7 +37,6 @@ typedef int SOCKET;
 #define SOCKET_ERROR -1
 #endif
 #include "NetworkTypes.h"
-#include "MTUSize.h"
 
 class RakPeer;
 

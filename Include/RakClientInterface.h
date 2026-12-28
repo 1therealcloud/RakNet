@@ -352,7 +352,7 @@ public:
 	/// Maximum allowed size is MAXIMUM_MTU_SIZE.
 	/// Too high of a value will cause packets not to arrive at worst and be fragmented at best.
 	/// Too low of a value will split packets unnecessarily.
-	/// sa MTUSize.h
+	/// sa NetworkTypes.h
 	/// \pre Can only be called when not connected.
 	/// \return false on failure (we are connected), else true
 	virtual bool SetMTUSize( int size )=0;

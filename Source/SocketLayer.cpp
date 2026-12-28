@@ -24,7 +24,6 @@
 #include "SocketLayer.h"
 #include "DatagramEncryption.h"
 #include <assert.h>
-#include "MTUSize.h"
 #include <thread>
 
 #ifdef _WIN32

@@ -5,7 +5,6 @@
 #include <cstring> // For strlen
 #include "RakNetStatistics.h"
 #include "PacketEnumerations.h"
-#include "MTUSize.h"
 #include <stdio.h>
 
 static char *ReadLine(char *buffer, size_t size)
