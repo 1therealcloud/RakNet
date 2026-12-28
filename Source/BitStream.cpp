@@ -21,9 +21,7 @@
 #include <string.h>
 #include <math.h>
 #include <float.h>
-#ifdef _COMPATIBILITY_1
-#include "Compatibility1Includes.h"
-#elif defined(_WIN32)
+#ifdef _WIN32
 #include <winsock2.h> // htonl
 #else
 #include <arpa/inet.h>
@@ -33,7 +31,7 @@
 /*
 #if defined ( __APPLE__ ) || defined ( __APPLE_CC__ )
 	#include <malloc/malloc.h>
-#elif !defined(_COMPATIBILITY_2)
+#else
 	#include <malloc.h>
 #endif
 

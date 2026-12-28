@@ -43,14 +43,7 @@
 #include <malloc.h>
 #endif
 
-#ifdef _COMPATIBILITY_1
-//
-#elif defined(_WIN32)
-//
-#elif defined(_COMPATIBILITY_2)
-#include "Compatibility2Includes.h"
-#include <stdlib.h>
-#else
+#ifndef _WIN32
 #include <stdlib.h>
 #endif
 
@@ -289,7 +282,6 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 
 		ClearBufferedCommands();
 
-#if !defined(_COMPATIBILITY_1)
 		char ipList[ 10 ][ 16 ];
 		memset( ipList, 0, sizeof( ipList ) );
 		SocketLayer::Instance()->GetMyIP( ipList );
@@ -298,20 +290,13 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 			myPlayerId.binaryAddress = inet_addr( ipList[ 0 ] );
 		else
 			myPlayerId.binaryAddress = inet_addr( forceHostAddress );
-#else
-		myPlayerId=UNASSIGNED_PLAYER_ID;
-#endif
 		{
 #ifdef _WIN32
 
 			if ( isMainLoopThreadActive == false )
 			{
 				unsigned ProcessPacketsThreadID = 0;
-#ifdef _COMPATIBILITY_1
-				processPacketsThreadHandle = ( HANDLE ) _beginthreadex( NULL, 0, UpdateNetworkLoop, this, 0, &ProcessPacketsThreadID );
-#else
 				processPacketsThreadHandle = ( HANDLE ) _beginthreadex( NULL, MAX_ALLOCA_STACK_ALLOCATION*2, UpdateNetworkLoop, this, 0, &ProcessPacketsThreadID );
-#endif
 
 				//BOOL b =  SetThreadPriority(
 				//	processPacketsThreadHandle,
@@ -500,11 +485,7 @@ bool RakPeer::Connect( const char* host, unsigned short remotePort, char* passwo
 	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
 	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
 	{
-#if !defined(_COMPATIBILITY_1)
 		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-#else
-		return false;
-#endif
 		if (host==0)
 			return false;
 	}
@@ -1034,11 +1015,7 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 
 	if (broadcast==false)
 	{
-#if !defined(_COMPATIBILITY_1)
 		sendList=(unsigned *)alloca(sizeof(unsigned));
-#else
-		sendList = new unsigned[1];
-#endif
 		remoteSystemIndex=GetIndexFromPlayerID( playerId, false );
 		if (remoteSystemIndex!=(unsigned)-1 &&
 			remoteSystemList[remoteSystemIndex].connectMode!=RemoteSystemStruct::DISCONNECT_ASAP &&
@@ -1053,11 +1030,7 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 	}
 	else
 	{
-#if !defined(_COMPATIBILITY_1)
 		sendList=(unsigned *)alloca(sizeof(unsigned)*maximumNumberOfPeers);
-#else
-		sendList = new unsigned[maximumNumberOfPeers];
-#endif
 
 		for ( remoteSystemIndex = 0; remoteSystemIndex < maximumNumberOfPeers; remoteSystemIndex++ )
 		{
@@ -1069,10 +1042,6 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 
 	if (sendListSize==0 && routeSend==false)
 	{
-#if defined(_COMPATIBILITY_1)
-		delete [] sendList;
-#endif
-
 		return false;
 	}
 	if (routeSend)
@@ -1104,10 +1073,6 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 		else
 			Send(&outgoingBitStream, priority, reliability, orderingChannel, remoteSystemList[sendList[sendListIndex]].playerId, false);
 	}
-
-#if defined(_COMPATIBILITY_1)
-	delete [] sendList;
-#endif
 
 	return true;
 }
@@ -1429,11 +1394,7 @@ void RakPeer::Ping( const char* host, unsigned short remotePort, bool onlyReplyO
 	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
 	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
 	{
-#if !defined(_COMPATIBILITY_1)
 		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-#else
-		return;
-#endif
 		if (host==0)
 			return;
 	}
@@ -1739,7 +1700,6 @@ int RakPeer::GetMTUSize( void ) const
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 unsigned int RakPeer::GetNumberOfAddresses( void )
 {
-#if !defined(_COMPATIBILITY_1)
 	char ipList[ 10 ][ 16 ];
 	memset( ipList, 0, sizeof( char ) * 16 * 10 );
 	SocketLayer::Instance()->GetMyIP( ipList );
@@ -1750,10 +1710,6 @@ unsigned int RakPeer::GetNumberOfAddresses( void )
 		i++;
 
 	return i;
-#else
-	assert(0);
-	return 0;
-#endif
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1765,12 +1721,7 @@ unsigned int RakPeer::GetNumberOfAddresses( void )
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const char* RakPeer::PlayerIDToDottedIP( const PlayerID playerId ) const
 {
-#if !defined(_COMPATIBILITY_1)
 	return playerId.ToString( false );
-#else
-	assert(0); // Not supported
-	return 0;
-#endif
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1779,7 +1730,6 @@ const char* RakPeer::PlayerIDToDottedIP( const PlayerID playerId ) const
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const char* RakPeer::GetLocalIP( unsigned int index )
 {
-#if !defined(_COMPATIBILITY_1)
 	static char ipList[ 10 ][ 16 ];
 
 	if ( index >= 10 )
@@ -1790,10 +1740,6 @@ const char* RakPeer::GetLocalIP( unsigned int index )
 	SocketLayer::Instance()->GetMyIP( ipList );
 
 	return ipList[ index ];
-#else
-	assert(0);
-	return 0;
-#endif
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1835,11 +1781,7 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
 	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
 	{
-#if !defined(_COMPATIBILITY_1)
 		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-#else
-		return;
-#endif
 		if (host==0)
 			return;
 	}
@@ -1865,11 +1807,7 @@ void RakPeer::AdvertiseSystem( const char *host, unsigned short remotePort, cons
 	// If the host starts with something other than 0, 1, or 2 it's (probably) a domain name.
 	if ( host[ 0 ] < '0' || host[ 0 ] > '2' )
 	{
-#if !defined(_COMPATIBILITY_1)
 		host = ( char* ) SocketLayer::Instance()->DomainNameToIP( host );
-#else
-		return;
-#endif
 		if (host==0)
 			return;
 	}
@@ -2767,14 +2705,12 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 
     unsigned char *userData;
     bool usedAlloca = false;
-#if !defined(_COMPATIBILITY_1)
     if ( BITS_TO_BYTES( unreadBits ) < MAX_RPC_ALLOCA_STACK_ALLOCATION )
     {
         userData = (unsigned char *)alloca( BITS_TO_BYTES( unreadBits ) );
         usedAlloca = true;
     }
     else
-#endif
         userData = new unsigned char[BITS_TO_BYTES( unreadBits )];
 
     if ( incomingBitStream.ReadBits( userData, rpcParms.numberOfBitsOfData, false ) == false )
@@ -3004,11 +2940,7 @@ bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority 
 	// 03/06/06 - If broadcast is false, use the optimized version of GetIndexFromPlayerID
 	if (broadcast==false)
 	{
-#if !defined(_COMPATIBILITY_1)
 		sendList=(unsigned *)alloca(sizeof(unsigned));
-#else
-		sendList = new unsigned[1];
-#endif
 		remoteSystemIndex=GetIndexFromPlayerID( playerId, true );
 		if (remoteSystemIndex!=(unsigned)-1 &&
 			remoteSystemList[remoteSystemIndex].connectMode!=RemoteSystemStruct::DISCONNECT_ASAP && 
@@ -3021,13 +2953,8 @@ bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority 
 	}
 	else
 	{
-#if !defined(_COMPATIBILITY_1)
 	//sendList=(unsigned *)alloca(sizeof(unsigned)*remoteSystemListSize);
 		sendList=(unsigned *)alloca(sizeof(unsigned)*maximumNumberOfPeers);
-#else
-	//sendList = new unsigned[remoteSystemListSize];
-		sendList = new unsigned[maximumNumberOfPeers];
-#endif
 
 		// remoteSystemList in network thread
 		for ( remoteSystemIndex = 0; remoteSystemIndex < maximumNumberOfPeers; remoteSystemIndex++ )
@@ -3044,9 +2971,6 @@ bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority 
 
 	if (sendListSize==0)
 	{
-#if defined(_COMPATIBILITY_1)
-		delete [] sendList;
-#endif
 		return false;
 	}
 
@@ -3081,10 +3005,6 @@ bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority 
 			remoteSystemList[sendList[sendListIndex]].lastReliableSend=(RakNetTime)(currentTime/(RakNetTimeNS)1000);
 	}
 
-#if defined(_COMPATIBILITY_1)
-	delete [] sendList;
-#endif
-
 	// Return value only meaningful if true was passed for useCallerDataAllocation.  Means the reliability layer used that data copy, so the caller should not deallocate it
 	return callerDataAllocationUsed;
 }
@@ -3117,11 +3037,7 @@ bool RakPeer::HandleBufferedRPC(BufferedCommandStruct *bcs, RakNetTime time)
 	// 03/06/06 - If broadcast is false, use the optimized version of GetIndexFromPlayerID
 	if (bcs->broadcast==false)
 	{
-#if !defined(_COMPATIBILITY_1)
 		sendList=(unsigned *)alloca(sizeof(unsigned));
-#else
-		sendList = new unsigned[1];
-#endif
 		remoteSystemIndex=GetIndexFromPlayerID( bcs->playerId, true );
 		if (remoteSystemIndex!=(unsigned)-1)
 		{
@@ -3131,11 +3047,7 @@ bool RakPeer::HandleBufferedRPC(BufferedCommandStruct *bcs, RakNetTime time)
 	}
 	else
 	{
-#if !defined(_COMPATIBILITY_1)
 	sendList=(unsigned *)alloca(sizeof(unsigned)*maximumNumberOfPeers);
-#else
-	sendList = new unsigned[maximumNumberOfPeers];
-#endif
 
 		for ( remoteSystemIndex = 0; remoteSystemIndex < maximumNumberOfPeers; remoteSystemIndex++ )
 		{
@@ -3146,10 +3058,6 @@ bool RakPeer::HandleBufferedRPC(BufferedCommandStruct *bcs, RakNetTime time)
 
 	if (sendListSize==0)
 	{
-		#if defined(_COMPATIBILITY_1)
-		delete [] sendList;
-		#endif
-
 		return false;
 	}
 
@@ -3202,10 +3110,6 @@ bool RakPeer::HandleBufferedRPC(BufferedCommandStruct *bcs, RakNetTime time)
 
 		callerAllocationDataUsed=SendImmediate((char*)outgoingBitStream.GetData(), outgoingBitStream.GetNumberOfBitsUsed(), bcs->priority, bcs->reliability, bcs->orderingChannel, remoteSystemList[sendList[sendListIndex]].playerId, false, true, time);
 	}
-
-#if defined(_COMPATIBILITY_1)
-	delete [] sendList;
-#endif
 
 	return callerAllocationDataUsed;
 }
@@ -4076,9 +3980,7 @@ bool RakPeer::RunUpdateCycle( void )
 						printf("Temporarily banning %i:%i for sending nonsense data\n", playerId.binaryAddress, playerId.port);
 #endif
 
-#if !defined(_COMPATIBILITY_1)
 						AddToBanList(PlayerIDToDottedIP(playerId), remoteSystem->reliabilityLayer.GetTimeoutTime());
-#endif
 						if ( data ) // for samp compatibility
 							delete [] data;
 					}
