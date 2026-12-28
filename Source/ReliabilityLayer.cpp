@@ -302,10 +302,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				return false;
 			}
 
-            // original ack range statistic excludes the final endpoint.
-            statistics.acknowlegementsReceived +=
-                (unsigned)(incomingAcks.ranges[i].maxIndex - incomingAcks.ranges[i].minIndex);
-
 #ifdef SAMPSRV
 			if (incomingAcks.ranges[i].maxIndex - incomingAcks.ranges[i].minIndex > messageHoleLimit)
 			{
@@ -1354,6 +1350,7 @@ unsigned ReliabilityLayer::RemovePacketFromResendListAndDeleteOlderReliableSeque
 		internalPacket = acked->second;
 		resendList.erase(acked);
 		internalPacket->nextActionTime=0; // Will be freed in the update function
+		statistics.acknowlegementsReceived++;
 		return internalPacket->histogramMarker;
 
 	}
