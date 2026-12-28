@@ -3714,7 +3714,8 @@ bool RakPeer::RunUpdateCycle( void )
 							delete [] data;
 						else
 #endif
-						if (data[0]>=(unsigned char)ID_RPC)
+						// The accepted one is of a wrong size here
+						if (data[0]>=(unsigned char)ID_RPC && data[0]!=(unsigned char)ID_CONNECTION_REQUEST_ACCEPTED)
 						{
 							packet=AllocPacket(byteSize, data);
 							packet->bitSize = bitSize;

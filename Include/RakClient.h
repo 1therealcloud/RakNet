@@ -400,7 +400,7 @@ public:
 	
 private:
 
-	
+	void ResetConnectionData( void );
 	int GetOtherClientIndexByPlayerID( const PlayerID playerId );
 	int GetFreeOtherClientIndex( void );
 	RakNet::BitStream password;

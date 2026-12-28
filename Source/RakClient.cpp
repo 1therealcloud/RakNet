@@ -25,17 +25,27 @@
 // Constructor
 RakClient::RakClient()
 {
-	unsigned i;
-	
-	for ( i = 0; i < 32; i++ )
-		otherClients[ i ].isActive = false;
-		
-	nextSeedUpdate = 0;
+	ResetConnectionData();
 }
 
 // Destructor
 RakClient::~RakClient()
 {}
+
+void RakClient::ResetConnectionData( void )
+{
+	for ( unsigned i = 0; i < 32; i++ )
+	{
+		otherClients[ i ].isActive = false;
+		otherClients[ i ].playerId = UNASSIGNED_PLAYER_ID;
+		otherClients[ i ].staticData.Reset();
+	}
+
+	seed = 0;
+	nextSeed = 0;
+	nextSeedUpdate = 0;
+	localPlayerIndex = UNASSIGNED_PLAYER_INDEX;
+}
 
 #ifdef _MSC_VER
 #pragma warning( disable : 4100 ) // warning C4100: 'depreciated' : unreferenced formal parameter
@@ -46,14 +56,7 @@ bool RakClient::Connect( const char* host, unsigned short serverPort, unsigned s
 	
 	RakPeer::Initialize( 1, clientPort, threadSleepTimer );
 	
-	unsigned i;
-	
-	for ( i = 0; i < 32; i++ )
-	{
-		otherClients[ i ].isActive = false;
-		otherClients[ i ].playerId = UNASSIGNED_PLAYER_ID;
-		otherClients[ i ].staticData.Reset();
-	}
+	ResetConnectionData();
 	
 	// ignore depreciated. A pointless variable
 	return RakPeer::Connect( host, serverPort, ( char* ) password.GetData(), password.GetNumberOfBytesUsed() );
