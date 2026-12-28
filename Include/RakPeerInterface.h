@@ -148,18 +148,17 @@ public:
 	/// \ingroup RAKNET_RPC
 	/// Register a C or static member function as available for calling as a remote procedure call
 	/// \param[in] uniqueID The one byte id of the procedure
-	/// \param[in] functionPointer(...) The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
+	/// \param[in] functionPointer(...) The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered
 	virtual void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )=0;
 
 	/// \ingroup RAKNET_RPC
 	/// Register a C++ member function as available for calling as a remote procedure call.
 	/// \param[in] uniqueID The one byte id of the procedure
-	/// \param[in] functionPointer The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered with UnregisterAsRemoteProcedureCall
-	/// \sa The sample ObjectMemberRPC.cpp
+	/// \param[in] functionPointer The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered
 	virtual void RegisterClassMemberRPC( char* uniqueID, void *functionPointer )=0;
 
 	/// \ingroup RAKNET_RPC
-	/// Unregisters a C function as available for calling as a remote procedure call that was formerly registered with RegisterAsRemoteProcedureCall. Only call offline.
+	/// Does nothing, as in SA-MP: registered functions stay registered
 	/// \param[in] uniqueID The one byte id of the procedure
 	virtual void UnregisterAsRemoteProcedureCall( char* uniqueID )=0;
 
@@ -175,7 +174,7 @@ public:
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then playerId specifies who not to send the packet to.
 	/// \param[in] shiftTimestamp True to add a timestamp to your data, such that the first byte is ID_TIMESTAMP and the next sizeof(RakNetTime) is the timestamp.
 	/// \param[in] networkID For static functions, pass UNASSIGNED_NETWORK_ID.
-	/// \param[in] replyFromTarget If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which should be remotely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
+	/// \param[in] replyFromTarget Not used, there are no replies.  Stays for the layout of the vtable
 	/// \return True on a successful packet send (this does not indicate the recipient performed the call), false on failure
 	virtual bool RPC( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )=0;
 
@@ -193,7 +192,7 @@ public:
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then playerId specifies who not to send the packet to.
 	/// \param[in] shiftTimestamp True to add a timestamp to your data, such that the first byte is ID_TIMESTAMP and the next sizeof(RakNetTime) is the timestamp.
 	/// \param[in] networkID For static functions, pass UNASSIGNED_NETWORK_ID.
-	/// \param[in] replyFromTarget If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which should be remotely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
+	/// \param[in] replyFromTarget Not used, there are no replies.  Stays for the layout of the vtable
 	/// \return True on a successful packet send (this does not indicate the recipient performed the call), false on failure
 	virtual bool RPC( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )=0;
 
@@ -287,7 +286,6 @@ public:
 	/// \a length should be under 400 bytes, as a security measure against flood attacks
 	/// \param[in] data a block of data to store, or 0 for none
 	/// \param[in] length The length of data in bytes, or 0 for none
-	/// \sa Ping.cpp
 	virtual void SetOfflinePingResponse( const char *data, const unsigned int length )=0;
 
 	//--------------------------------------------------------------------------------------------Network Functions - Functions dealing with the network in general--------------------------------------------------------------------------------------------
@@ -389,7 +387,6 @@ public:
 	/// \param[in] inputFrequencyTable A frequency table for your data
 	/// \param[in] inputLayer Is this the input layer?
 	/// \return false (failure) if connected.  Otherwise true (success)
-	/// \sa Compression.cpp
 	virtual bool GenerateCompressionLayer( unsigned int inputFrequencyTable[ 256 ], bool inputLayer )=0;
 
 	/// Delete the output or input layer as specified.  This is not necessary to call and is only valuable for freeing memory.

@@ -48,10 +48,6 @@ enum PluginReceiveResult
 /// MessageHandlers should derive from PluginInterface and be attached to RakPeer using the function AttachPlugin
 /// On a user call to Receive, OnReceive is called for every PluginInterface, which can then take action based on the message
 /// passed to it.  This is used to transparently add game-independent functional modules, similar to browser plugins
-///
-/// \sa ReplicaManager
-/// \sa FullyConnectedMesh
-/// \sa PacketLogger
 /// \ingroup PLUGINS_GROUP
 class RAK_DLL_EXPORT PluginInterface
 {
@@ -75,7 +71,7 @@ public:
 	/// OnReceive is called for every packet.
 	/// \param[in] peer the instance of RakPeer that is calling Receive
 	/// \param[in] packet the packet that is being returned to the user
-	/// \return True to allow the game and other plugins to get this message, false to absorb it
+	/// \return What to do with the message, see PluginReceiveResult
 	virtual PluginReceiveResult OnReceive(RakPeerInterface *peer, Packet *packet) { return RR_CONTINUE_PROCESSING; }
 
 	/// Called when RakPeer is shutdown

@@ -90,13 +90,13 @@ public:
 	/// \return Returns false on failure, true on success	
 	bool Send( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast );
 	
+	/// The same as Send, the message goes through the send queue too
+	bool SendImmediate( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast );
+
 	/// Gets a packet from the incoming packet queue.
 	/// Use DeallocatePacket() to deallocate the packet after you are done with it.
 	/// User-thread functions, such as RPC calls and the plugin function PluginInterface::Update occur here.
 	/// \return 0 if no packets are waiting to be handled, otherwise a pointer to a packet.
-	// sa CoreNetworkStructures.h contains struct Packet
-	bool SendImmediate( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast );
-
 	Packet* Receive( void );
 	
 	/// Kick out the specified player.
@@ -153,7 +153,7 @@ public:
 	/// \return The lowest ping time for this player, or -1
 	int GetLowestPing( const PlayerID playerId );
 	
-	/// Ping all players every so often.  This is on by default.  In games where you don't care about ping you can callStopOccasionalPing to save the bandwidth.
+	/// Ping all players every so often.  This is on by default.  In games where you don't care about ping you can call StopOccasionalPing to save the bandwidth.
 	/// This can be called anytime.
 	void StartOccasionalPing( void );
 	
@@ -168,11 +168,11 @@ public:
 	/// return the same output on all systems.
 	/// Keep in mind thisisn't perfectly accurate as there is always a very small chance the numbers will by out of synch.
 	/// You should should confine its use to visual effects or functionality that has a backup method to maintain synchronization.
-	/// If you don't need this functionality and want to save the bandwidth callStopSynchronizedRandomInteger after starting the server
+	/// If you don't need this functionality and want to save the bandwidth call StopSynchronizedRandomInteger after starting the server
 	/// \return A number, which is probably synchronized among all clients and the server.
 	unsigned int GetSynchronizedRandomInteger( void ) const;
 	
-	/// Start or restart the synchronized random integer.  This is on by default.  Call StopSynchronizedRandomIntegerto stop it keeping the number in synch
+	/// Start or restart the synchronized random integer.  This is on by default.  Call StopSynchronizedRandomInteger to stop it keeping the number in synch
 	void StartSynchronizedRandomInteger( void );
 	
 	/// Stop the synchronized random integer.  Call StartSynchronizedRandomInteger to start it again
@@ -187,7 +187,6 @@ public:
 	/// \param[in] inputFrequencyTable A frequency table for your data
 	/// \param[in] inputLayer Is this the input layer?
 	/// \return false (failure) if connected.  Otherwise true (success)
-	/// \sa Compression.cpp
 	bool GenerateCompressionLayer( unsigned int inputFrequencyTable[ 256 ], bool inputLayer );
 	
 	/// Delete the output or input layer as specified.  This is not necessary to call and is only valuable for freeing memory.
@@ -199,18 +198,17 @@ public:
 	/// \ingroup RAKNET_RPC
 	/// Register a C or static member function as available for calling as a remote procedure call
 	/// \param[in] uniqueID The one byte id of the procedure
-	/// \param[in] functionPointer  The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
+	/// \param[in] functionPointer  The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered
 	void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) );
 
 	/// \ingroup RAKNET_RPC
 	/// Register a C++ member function as available for calling as a remote procedure call.
 	/// \param[in] uniqueID The one byte id of the procedure
-	/// \param[in] functionPointer: The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered with UnregisterAsRemoteProcedureCall
-	/// \sa ObjectMemberRPC.cpp
+	/// \param[in] functionPointer: The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered
 	void RegisterClassMemberRPC( char* uniqueID, void *functionPointer );
 
 	///\ingroup RAKNET_RPC
-	/// Unregisters a C function as available for calling as a remote procedure call that was formerly registeredwith RegisterAsRemoteProcedureCallOnly call offline
+	/// Does nothing, as in SA-MP: registered functions stay registered
 	/// \param[in] uniqueID The one byte id of the procedure
 	void UnregisterAsRemoteProcedureCall( char* uniqueID );
 
@@ -287,7 +285,6 @@ public:
 	/// \a length should be under 400 bytes, as a security measure against flood attacks
 	/// \param[in] data a block of data to store, or 0 for none
 	/// \param[in] length The length of data in bytes, or 0 for none
-	/// \sa Ping.cpp
 	void SetOfflinePingResponse( const char *data, const unsigned int length );
 	
 	/// Returns a pointer to an attached client's static data specified by the playerId.
@@ -305,8 +302,8 @@ public:
 	void SetStaticClientData( const PlayerID playerId, const char *data, const int length );
 	
 	/// Legacy RakNet API. For samp compatibility, does not send the packet.
-	/// Note that a client that gets this new information for himself will update the data for his playerID but not his local data (which is the user's copy) i.e. player 5 would have the data returned by GetStaticClientData(5) changed but his local information returned byGetStaticClientData(UNASSIGNED_PLAYER_ID) would remain the same as it was previously.
-	/// \param[in] playerChangedId The playerId of the player whose data was changed.  This is the parameter passed toGetStaticClientData to get a pointer to that player's information.
+	/// Note that a client that gets this new information for himself will update the data for his playerID but not his local data (which is the user's copy) i.e. player 5 would have the data returned by GetStaticClientData(5) changed but his local information returned by GetStaticClientData(UNASSIGNED_PLAYER_ID) would remain the same as it was previously.
+	/// \param[in] playerChangedId The playerId of the player whose data was changed.  This is the parameter passed to GetStaticClientData to get a pointer to that player's information.
 	/// \param[in] playerToSendToId The player you want to update with the new information.  This will almost always be everybody, in which case you should pass UNASSIGNED_PLAYER_ID.
 	/// \pre The server must be active for this to have meaning
 	void ChangeStaticClientData( const PlayerID playerChangedId, PlayerID playerToSendToId );

@@ -84,7 +84,6 @@ public:
 	/// Use DeallocatePacket() to deallocate the packet after you are done with it.
 	/// User-thread functions, such as RPC calls and the plugin function PluginInterface::Update occur here.
 	/// \return 0 if no packets are waiting to be handled, otherwise a pointer to a packet.
-	// sa CoreNetworkStructures.h contains struct Packet
 	virtual Packet* Receive( void )=0;
 
 	/// Call this to deallocate a packet returned by Receive when you are done handling it.
@@ -131,7 +130,7 @@ public:
 	virtual int GetPlayerPing( const PlayerID playerId )=0;
 
 	/// Ping the server every so often.  This is on by default.
-	/// In games where you don't care about ping you can callStopOccasionalPing to save the bandwidth.
+	/// In games where you don't care about ping you can call StopOccasionalPing to save the bandwidth.
 	/// This can be called anytime.
 	virtual void StartOccasionalPing( void )=0;
 
@@ -149,7 +148,7 @@ public:
 	/// return the same output on all systems.
 	/// Keep in mind thisisn't perfectly accurate as there is always a very small chance the numbers will by out of synch.
 	/// You should should confine its use to visual effects or functionality that has a backup method to maintain synchronization.
-	/// If you don't need this functionality and want to save the bandwidth callStopSynchronizedRandomInteger after starting the server
+	/// If you don't need this functionality and want to save the bandwidth call StopSynchronizedRandomInteger after starting the server
 	/// \return A number, which is probably synchronized among all clients and the server.
 	virtual unsigned int GetSynchronizedRandomInteger( void ) const=0;
 
@@ -162,7 +161,6 @@ public:
 	/// \param[in] inputFrequencyTable A frequency table for your data
 	/// \param[in] inputLayer Is this the input layer?
 	/// \return false (failure) if connected.  Otherwise true (success)
-	/// \sa Compression.cpp
 	virtual bool GenerateCompressionLayer( unsigned int inputFrequencyTable[ 256 ], bool inputLayer )=0;
 
 	/// Delete the output or input layer as specified.  This is not necessary to call and is only valuable for freeing memory.
@@ -174,18 +172,17 @@ public:
 	/// \ingroup RAKNET_RPC
 	/// Register a C or static member function as available for calling as a remote procedure call
 	/// \param[in] uniqueID The one byte id of the procedure
-	/// \param[in] functionPointer(...): The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
+	/// \param[in] functionPointer(...): The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered
 	virtual void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )=0;
 
 	/// \ingroup RAKNET_RPC
 	/// Register a C++ member function as available for calling as a remote procedure call.
 	/// \param[in] uniqueID The one byte id of the procedure
-	/// \param[in] functionPointer: The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered with UnregisterAsRemoteProcedureCall
-	/// \sa ObjectMemberRPC.cpp
+	/// \param[in] functionPointer: The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered
 	virtual void RegisterClassMemberRPC( char* uniqueID, void *functionPointer )=0;
 
 	///\ingroup RAKNET_RPC
-	/// Unregisters a C function as available for calling as a remote procedure call that was formerly registeredwith RegisterAsRemoteProcedureCallOnly call offline
+	/// Does nothing, as in SA-MP: registered functions stay registered
 	/// \param[in] uniqueID The one byte id of the procedure
 	virtual void UnregisterAsRemoteProcedureCall( char* uniqueID )=0;
 
@@ -201,7 +198,7 @@ public:
 	/// \param[in] orderingChannel When using ordered or sequenced packets, what channel to order these on.
 	/// \param[in] shiftTimestamp True to add a timestamp to your data, such that the first byte is ID_TIMESTAMP and the next sizeof(RakNetTime) is the timestamp.
 	/// \param[in] networkID For static functions, pass UNASSIGNED_NETWORK_ID.
-	/// \param[in] replyFromTarget If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which is remtely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
+	/// \param[in] replyFromTarget Not used, there are no replies.  Stays for the layout of the vtable
 	/// \return True on a successful packet send (this does not indicate the recipient performed the call), false on failure
 	virtual bool RPC( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )=0;
 
@@ -216,7 +213,7 @@ public:
 	/// \param[in] orderingChannel When using ordered or sequenced packets, what channel to order these on.
 	/// \param[in] shiftTimestamp True to add a timestamp to your data, such that the first byte is ID_TIMESTAMP and the next sizeof(RakNetTime) is the timestamp.
 	/// \param[in] networkID For static functions, pass UNASSIGNED_NETWORK_ID.
-	/// \param[in] replyFromTarget If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which is remtely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
+	/// \param[in] replyFromTarget Not used, there are no replies.  Stays for the layout of the vtable
 	/// \return True on a successful packet send (this does not indicate the recipient performed the call), false on failure
 	virtual bool RPC( char* uniqueID, RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )=0;
 

@@ -1,5 +1,5 @@
 /// \file
-/// \brief \b [Internal] A container class for a list of RPCNodes
+/// \brief \b [Internal] A table of the registered RPCs
 ///
 /// \ingroup RAKNET_RPC
 ///

@@ -33,7 +33,7 @@ public:
 
  	/// Writes input to output, compressed.  Takes care of the null terminator for you.
 	/// \param[in] input Pointer to an ASCII string
-	/// \param[in] maxCharsToWrite The max number of bytes to write of \a input.  Use 0 to mean no limit.
+	/// \param[in] maxCharsToWrite The max number of characters of \a input, with the null terminator.  Use 0 to mean no limit.
 	/// \param[out] output The bitstream to write the compressed string to
 	void EncodeString( const char *input, int maxCharsToWrite, RakNet::BitStream *output );
 	

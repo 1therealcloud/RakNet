@@ -50,7 +50,7 @@ public:
 	unsigned DecodeArray( RakNet::BitStream * input, unsigned sizeInBits, unsigned maxCharsToWrite, unsigned char *output );
 	void DecodeArray( unsigned char *input, unsigned sizeInBits, RakNet::BitStream * output );
 	
-	/// Given a frequency table of 256 elements, all with a frequency of 1 or more, generate the tree
+	/// Given a frequency table of 256 elements, generate the tree. A frequency of 0 is taken as 1
 	void GenerateFromFrequencyTable( const unsigned int frequencyTable[ 256 ] );
 	
 	/// Free the memory used by the tree

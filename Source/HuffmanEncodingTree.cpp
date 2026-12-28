@@ -66,12 +66,12 @@ void HuffmanEncodingTree::FreeMemory( void )
 }
 
 
-// Given a frequency table of 256 elements, all with a frequency of 1 or more, generate the tree
+// Given a frequency table of 256 elements, generate the tree. A frequency of 0 is taken as 1
 void HuffmanEncodingTree::GenerateFromFrequencyTable( const unsigned int frequencyTable[ 256 ] )
 {
 	int counter;
 	HuffmanEncodingTreeNode * node;
-	HuffmanEncodingTreeNode *leafList[ 256 ]; // Keep a copy of the pointers to all the leaves so we can generate the encryption table bottom-up, which is easier
+	HuffmanEncodingTreeNode *leafList[ 256 ]; // Keep a copy of the pointers to all the leaves so we can generate the encoding table bottom-up, which is easier
 	// 1.  Make 256 trees each with a weight equal to the frequency of the corresponding character
 	std::list<HuffmanEncodingTreeNode *> huffmanEncodingTreeNodeList;
 	
@@ -88,7 +88,7 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( const unsigned int frequen
 		if ( node->weight == 0 )
 			node->weight = 1; // 0 weights are illegal
 			
-		leafList[ counter ] = node; // Used later to generate the encryption table
+		leafList[ counter ] = node; // Used later to generate the encoding table
 		
 		InsertNodeIntoSortedList( node, &huffmanEncodingTreeNodeList ); // Insert and maintain sort order.
 	}
@@ -110,8 +110,8 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( const unsigned int frequen
 		node->left = lesser;
 		node->right = greater;
 		node->weight = lesser->weight + greater->weight;
-		lesser->parent = node;  // This is done to make generating the encryption table easier
-		greater->parent = node;  // This is done to make generating the encryption table easier
+		lesser->parent = node;  // This is done to make generating the encoding table easier
+		greater->parent = node;  // This is done to make generating the encoding table easier
 		
 		if ( huffmanEncodingTreeNodeList.empty() )
 		{
@@ -130,12 +130,11 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( const unsigned int frequen
 	HuffmanEncodingTreeNode *currentNode;
 	RakNet::BitStream bitStream;
 	
-	// Generate the encryption table. From before, we have an array of pointers to all the leaves which contain pointers to their parents.
+	// Generate the encoding table. From before, we have an array of pointers to all the leaves which contain pointers to their parents.
 	// This can be done more efficiently but this isn't bad and it's way easier to program and debug
 	
 	for ( counter = 0; counter < 256; counter++ )
 	{
-		// Already done at the end of the loop and before it!
 		tempPathLength = 0;
 		
 		// Set the current node at the leaf
@@ -156,7 +155,7 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( const unsigned int frequen
 		// Write to the bitstream in the reverse order that we stored the path, which gives us the correct order from the root to the leaf
 		while ( tempPathLength-- > 0 )
 		{
-			if ( tempPath[ tempPathLength ] )   // Write 1's and 0's because writing a bool will write the BitStream TYPE_CHECKING validation bits if that is defined along with the actual data bit, which is not what we want
+			if ( tempPath[ tempPathLength ] )
 				bitStream.Write1();
 			else
 				bitStream.Write0();
@@ -261,7 +260,7 @@ void HuffmanEncodingTree::DecodeArray( unsigned char *input, unsigned sizeInBits
 			
 		if ( currentNode->left == 0 && currentNode->right == 0 )   // Leaf
 		{
-			output->WriteBits( &( currentNode->value ), sizeof( char ) * 8, true ); // Use WriteBits instead of Write(char) because we want to avoid TYPE_CHECKING
+			output->WriteBits( &( currentNode->value ), sizeof( char ) * 8, true );
 			currentNode = root;
 		}
 	}

@@ -662,7 +662,7 @@ bool RakPeer::Send( RakNet::BitStream * bitStream, PacketPriority priority, Pack
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Description:
 // Gets a packet from the incoming packet queue. Use DeallocatePacket to deallocate the packet after you are done with it.  Packets must be deallocated in the same order they are received.
-// Check the Packet struct at the top of CoreNetworkStructures.h for the format of the struct
+// Check the Packet struct at the top of NetworkTypes.h for the format of the struct
 //
 // Returns:
 // 0 if no packets are waiting to be handled, otherwise an allocated packet
@@ -827,8 +827,7 @@ unsigned short RakPeer::GetMaximumNumberOfPeers( void ) const
 // Parameters:
 // uniqueID: The one byte id of the procedure
 // functionName(...): The name of the C function or C++ singleton to be used as a function pointer
-// This can be called whether the client is active or not, and registered functions stay registered unless unregistered with
-// UnregisterAsRemoteProcedureCall
+// This can be called whether the client is active or not, and registered functions stay registered
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )
 {
@@ -879,7 +878,7 @@ void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 // playerId: Who to send this packet to, or in the case of broadcasting who not to send it to. Use UNASSIGNED_PLAYER_ID to specify none
 // broadcast: True to send this packet to all connected systems.  If true, then playerId specifies who not to send the packet to.
 // networkID: For static functions, pass UNASSIGNED_NETWORK_ID.
-// replyFromTarget: If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which is remtely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
+// replyFromTarget: Not used, there are no replies
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool shiftTimestamp, NetworkID networkID, RakNet::BitStream *replyFromTarget )
 {

@@ -30,7 +30,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	unsigned messageSendBuffer[ NUMBER_OF_PRIORITIES ];
 	unsigned messagesSent[ NUMBER_OF_PRIORITIES ];
 
-	// Number of reliable messages sent (high, medium, low priority)
+	// Number of reliable messages sent
 	unsigned reliableMessagesSent[ NUMBER_OF_PRIORITIES ];
 
 	unsigned long long messageDataBitsSent[ NUMBER_OF_PRIORITIES ];
@@ -124,11 +124,10 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 
 };
 
-/// Verbosity supports 0 (low), 1 (medium), 2 (high), 4 (SA-MP client detail)
+/// Verbosity supports 1 (medium), 2 (high), 4 (SA-MP client detail), nothing is written with others
 /// \param[in] s The Statistical information to format out
 /// \param[in] buffer The buffer containing a formated report
 /// \param[in] verbosityLevel 
-/// 0 low
 /// 1 medium 
 /// 2 high 
 /// 4 SA-MP client detail
