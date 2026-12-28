@@ -38,7 +38,8 @@ typedef int SOCKET;
 #define INVALID_SOCKET -1 
 #define SOCKET_ERROR -1
 #endif
-#include "ClientContextStruct.h"
+#include "NetworkTypes.h"
+#include "MTUSize.h"
 
 class RakPeer;
 
@@ -61,13 +62,6 @@ public:
 		return & I;
 	}
 	
-	// Connect a socket to a remote host.
-	/// \param[in] writeSocket The local socket.
-	/// \param[in] binaryAddress The address of the remote host.
-	/// \param[in] port the remote port.
-	/// \return A new socket used for communication.
-	SOCKET Connect( SOCKET writeSocket, unsigned int binaryAddress, unsigned short port );
-	
 	// Creates a bound socket to listen for incoming connections on the specified port
 	/// \param[in] port the port number 
 	/// \param[in] blockingSocket 
@@ -77,21 +71,6 @@ public:
 	#if !defined(_COMPATIBILITY_1)
 	const char* DomainNameToIP( const char *domainName );
 	#endif
-	
-	#ifdef __USE_IO_COMPLETION_PORTS
-	void AssociateSocketWithCompletionPort( SOCKET socket, ClientContextStruct* completionKey );
-	#endif
-	
-	/// Start an asynchronous read using the specified socket.  The callback will use the specified PlayerID (associated with this socket) and call either the client or the server callback (one or
-	/// the other should be 0)
-	/// \note Was used for depreciated IO completion ports.	
-	bool AssociateSocketWithCompletionPortAndRead( SOCKET readSocket, unsigned int binaryAddress, unsigned short port, RakPeer* rakPeer );
-	
-	/// Write \a data of length \a length to \a writeSocket
-	/// \param[in] writeSocket The socket to write to
-	/// \param[in] data The data to write
-	/// \param[in] length The length of \a data	
-	void Write( const SOCKET writeSocket, const char* data, const int length );
 	
 	/// Read data from a socket 
 	/// \param[in] s the socket 

@@ -40,12 +40,6 @@ typedef int socklen_t;
 #define closesocket close
 #endif
 
-#include "ExtendedOverlappedPool.h"
-#ifdef __USE_IO_COMPLETION_PORTS
-#include "AsynchronousFileIO.h"
-#endif
-
-
 #ifdef _MSC_VER
 #pragma warning( push )
 #endif
@@ -119,33 +113,6 @@ SocketLayer::~SocketLayer()
 	}
 }
 
-SOCKET SocketLayer::Connect( SOCKET writeSocket, unsigned int binaryAddress, unsigned short port )
-{
-	assert( writeSocket != INVALID_SOCKET );
-	sockaddr_in connectSocketAddress;
-
-	connectSocketAddress.sin_family = AF_INET;
-	connectSocketAddress.sin_port = htons( port );
-	connectSocketAddress.sin_addr.s_addr = binaryAddress;
-
-	if ( connect( writeSocket, ( struct sockaddr * ) & connectSocketAddress, sizeof( struct sockaddr ) ) != 0 )
-	{
-#if defined(_WIN32) && !defined(_COMPATIBILITY_1) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) &messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "WSAConnect failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
-	}
-
-	return writeSocket;
-}
-
 #ifdef _MSC_VER
 #pragma warning( disable : 4100 ) // warning C4100: <variable name> : unreferenced formal parameter
 #endif
@@ -155,14 +122,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 	sockaddr_in listenerSocketAddress;
 	int ret;
 
-#ifdef __USE_IO_COMPLETION_PORTS
-
-	if ( blockingSocket == false ) 
-		listenSocket = WSASocket( AF_INET, SOCK_DGRAM, 0, NULL, 0, WSA_FLAG_OVERLAPPED );
-	else
-#endif
-
-		listenSocket = socket( AF_INET, SOCK_DGRAM, 0 );
+	listenSocket = socket( AF_INET, SOCK_DGRAM, 0 );
 
 	if ( listenSocket == INVALID_SOCKET )
 	{
@@ -330,67 +290,6 @@ const char* SocketLayer::DomainNameToIP( const char *domainName )
 	return inet_ntoa( addr );
 }
 #endif
-
-// for samp compatibility: only the IO completion port build writes through here
-#if defined(__USE_IO_COMPLETION_PORTS)
-void SocketLayer::Write( const SOCKET writeSocket, const char* data, const int length )
-{
-#ifdef _DEBUG
-	assert( writeSocket != INVALID_SOCKET );
-#endif
-#ifdef __USE_IO_COMPLETION_PORTS
-
-	ExtendedOverlappedStruct* eos = ExtendedOverlappedPool::Instance()->GetPointer();
-	memset( &( eos->overlapped ), 0, sizeof( OVERLAPPED ) );
-	memcpy( eos->data, data, length );
-	eos->length = length;
-
-	//AsynchronousFileIO::Instance()->PostWriteCompletion(ccs);
-	WriteAsynch( ( HANDLE ) writeSocket, eos );
-#else
-
-	send( writeSocket, data, length, 0 );
-#endif
-}
-#endif
-
-// Start an asynchronous read using the specified socket.
-#ifdef _MSC_VER
-#pragma warning( disable : 4100 ) // warning C4100: <variable name> : unreferenced formal parameter
-#endif
-bool SocketLayer::AssociateSocketWithCompletionPortAndRead( SOCKET readSocket, unsigned int binaryAddress, unsigned short port, RakPeer *rakPeer )
-{
-#ifdef __USE_IO_COMPLETION_PORTS
-	assert( readSocket != INVALID_SOCKET );
-
-	ClientContextStruct* ccs = new ClientContextStruct;
-	ccs->handle = ( HANDLE ) readSocket;
-
-	ExtendedOverlappedStruct* eos = ExtendedOverlappedPool::Instance()->GetPointer();
-	memset( &( eos->overlapped ), 0, sizeof( OVERLAPPED ) );
-	eos->binaryAddress = binaryAddress;
-	eos->port = port;
-	eos->rakPeer = rakPeer;
-	eos->length = MAXIMUM_MTU_SIZE;
-
-	bool b = AsynchronousFileIO::Instance()->AssociateSocketWithCompletionPort( readSocket, ( DWORD ) ccs );
-
-	if ( !b )
-	{
-		ExtendedOverlappedPool::Instance()->ReleasePointer( eos );
-		delete ccs;
-		return false;
-	}
-
-	BOOL success = ReadAsynch( ( HANDLE ) readSocket, eos );
-
-	if ( success == FALSE )
-		return false;
-
-#endif
-
-	return true;
-}
 
 #ifdef SAMPSRV
 // for samp compatibility: queries and the datagram decoding are in the server code.
