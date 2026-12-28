@@ -19,7 +19,7 @@
 #define __STRING_COMPRESSOR_H
 
 #include "Export.h"
-#include "DS_Map.h"
+#include <map>
 
 /// Forward declaration
 namespace RakNet
@@ -81,7 +81,7 @@ private:
 	static StringCompressor *instance;
 	
 	/// Pointer to the huffman encoding trees.
-	DataStructures::Map<int, HuffmanEncodingTree *> huffmanEncodingTrees;
+	std::map<int, HuffmanEncodingTree *> huffmanEncodingTrees;
 	
 	static int referenceCount;
 };

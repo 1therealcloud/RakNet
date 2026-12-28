@@ -312,12 +312,10 @@ unsigned int englishCharacterFrequencies[ 256 ] =
 
 StringCompressor::StringCompressor()
 {
-	DataStructures::Map<int, HuffmanEncodingTree *>::IMPLEMENT_DEFAULT_COMPARISON();
-
 	// Make a default tree immediately, since this is used for RPC possibly from multiple threads at the same time
 	HuffmanEncodingTree *huffmanEncodingTree = new HuffmanEncodingTree;
 	huffmanEncodingTree->GenerateFromFrequencyTable( englishCharacterFrequencies );
-	huffmanEncodingTrees.Set(0, huffmanEncodingTree);
+	huffmanEncodingTrees[0] = huffmanEncodingTree;
 }
 void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned inputLength, int languageID )
 {
@@ -325,11 +323,9 @@ void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned i
 		return ;
 
 	HuffmanEncodingTree *huffmanEncodingTree;
-	if (huffmanEncodingTrees.Has(languageID))
-	{
-		huffmanEncodingTree = huffmanEncodingTrees.Get(languageID);
-		delete huffmanEncodingTree;
-	}
+	auto oldTree = huffmanEncodingTrees.find(languageID);
+	if (oldTree != huffmanEncodingTrees.end())
+		delete oldTree->second;
 
 	unsigned index;
 	unsigned int frequencyTable[ 256 ];
@@ -344,21 +340,22 @@ void StringCompressor::GenerateTreeFromStrings( unsigned char *input, unsigned i
 	// Build the tree
 	huffmanEncodingTree = new HuffmanEncodingTree;
 	huffmanEncodingTree->GenerateFromFrequencyTable( frequencyTable );
-	huffmanEncodingTrees.Set(languageID, huffmanEncodingTree);
+	huffmanEncodingTrees[languageID] = huffmanEncodingTree;
 }
 
 StringCompressor::~StringCompressor()
 {
-	for (unsigned i=0; i < huffmanEncodingTrees.Size(); i++)
-		delete huffmanEncodingTrees[i];
+	for (auto &tree : huffmanEncodingTrees)
+		delete tree.second;
 }
 
 void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, RakNet::BitStream *output, int languageID )
 {
 	HuffmanEncodingTree *huffmanEncodingTree;
-	if (huffmanEncodingTrees.Has(languageID)==false)
+	auto tree = huffmanEncodingTrees.find(languageID);
+	if (tree == huffmanEncodingTrees.end())
 		return;
-	huffmanEncodingTree=huffmanEncodingTrees.Get(languageID);
+	huffmanEncodingTree=tree->second;
 
 	if ( input == 0 )
 	{
@@ -389,9 +386,10 @@ void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, Rak
 bool StringCompressor::DecodeString( char *output, int maxCharsToWrite, RakNet::BitStream *input, int languageID )
 {
 	HuffmanEncodingTree *huffmanEncodingTree;
-	if (huffmanEncodingTrees.Has(languageID)==false)
+	auto tree = huffmanEncodingTrees.find(languageID);
+	if (tree == huffmanEncodingTrees.end())
 		return false;
-	huffmanEncodingTree=huffmanEncodingTrees.Get(languageID);
+	huffmanEncodingTree=tree->second;
 
 	unsigned short stringBitLength;
 	int bytesInStream;
