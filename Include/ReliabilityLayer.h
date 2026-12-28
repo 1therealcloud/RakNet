@@ -158,9 +158,16 @@ private:
 	/// \param[in] delay How long the last one took
 	void UpdateAckDelay( RakNetTimeNS delay );
 
+	/// How long to wait for an ack before the message is most likely lost, in microseconds
+	RakNetTimeNS LikelyLostTime( void ) const;
+
 	/// Resend sooner what was sent before a datagram that got through
 	/// \param[in] packetNumber The last datagram known to have got through
 	void ResendSkippedMessages( unsigned packetNumber );
+
+	/// Put a message before the ones that are resent later than it
+	/// \param[in] index Where it is in the queue now
+	void MoveUpInResendQueue( size_t index );
 
 	/// Acknowledge receipt of the packet with the specified messageNumber
 	void SendAcknowledgementPacket( const MessageNumberType messageNumber, RakNetTimeNS time );

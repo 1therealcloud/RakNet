@@ -1262,6 +1262,9 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 				internalPacket->sendTime = time;
 				internalPacket->resent = false;
 				internalPacket->nextActionTime = time + ackTimeIncrement;
+				// Nothing sent later may come to tell that it's lost
+				if ( ackDelay > 0 && LikelyLostTime() < ackTimeIncrement )
+					internalPacket->nextActionTime = time + LikelyLostTime();
 				internalPacket->histogramMarker=histogramReceiveMarker;
 				resendList.emplace( internalPacket->messageNumber, internalPacket );
 				InsertPacketIntoResendList( internalPacket, time, true );
@@ -1369,28 +1372,51 @@ void ReliabilityLayer::UpdateAckDelay( RakNetTimeNS delay )
 }
 
 //-------------------------------------------------------------------------------------------------------
-// A later datagram got through, so what was sent before it and has no ack is most likely lost.
-// The wait leaves time for datagrams that come in another order
+// How long an ack may take, with some time left for datagrams that come in another order
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::ResendSkippedMessages( unsigned packetNumber )
+RakNetTimeNS ReliabilityLayer::LikelyLostTime( void ) const
 {
 	const RakNetTimeNS longestAckDelay = (RakNetTimeNS)(ackDelay+ackDelayVariance*4);
 	RakNetTimeNS wait = (RakNetTimeNS)ping*1000*9/8;
 	if ( wait < longestAckDelay )
 		wait = longestAckDelay;
+	return wait;
+}
 
-	// The queue is in the order of sending
-	for ( InternalPacket *internalPacket : resendQueue )
+//-------------------------------------------------------------------------------------------------------
+// A later datagram got through, so what was sent before it and has no ack is most likely lost
+//-------------------------------------------------------------------------------------------------------
+void ReliabilityLayer::ResendSkippedMessages( unsigned packetNumber )
+{
+	const RakNetTimeNS wait = LikelyLostTime();
+
+	for ( size_t i = 0; i < resendQueue.size(); i++ )
 	{
+		InternalPacket *internalPacket = resendQueue[ i ];
 		if ( internalPacket->nextActionTime == 0 )
 			continue; // Acknowledged already
 
 		if ( (int)(packetNumber-internalPacket->packetNumber) <= 0 )
-			break;
+			continue; // Sent later
 
 		if ( internalPacket->sendTime + wait < internalPacket->nextActionTime )
+		{
 			internalPacket->nextActionTime = internalPacket->sendTime + wait;
+			MoveUpInResendQueue( i );
+		}
 	}
+}
+
+//-------------------------------------------------------------------------------------------------------
+// Put a message before the ones that are resent later than it
+//-------------------------------------------------------------------------------------------------------
+void ReliabilityLayer::MoveUpInResendQueue( size_t index )
+{
+	const RakNetTimeNS nextActionTime = resendQueue[ index ]->nextActionTime;
+
+	// What is acknowledged already has no time
+	for ( ; index > 0 && ( resendQueue[ index-1 ]->nextActionTime == 0 || resendQueue[ index-1 ]->nextActionTime > nextActionTime ); index-- )
+		std::swap( resendQueue[ index-1 ], resendQueue[ index ] );
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -1993,6 +2019,7 @@ void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacke
 	assert(internalPacket->nextActionTime!=0);
 
 	resendQueue.push_back( internalPacket );
+	MoveUpInResendQueue( resendQueue.size()-1 );
 }
 
 //-------------------------------------------------------------------------------------------------------
