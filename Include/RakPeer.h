@@ -444,7 +444,7 @@ public:
 
 	// -------------------------------------------------------------------------------------------- Plugin Functions--------------------------------------------------------------------------------------------
 	/// Attatches a Plugin interface to run code automatically on message receipt in the Receive call
-	/// \note If plugins have dependencies on each other then the order does matter - for example the router plugin should go first because it might route messages for other plugins
+	/// \note If plugins have dependencies on each other then the order does matter
 	/// \param[in] messageHandler Pointer to a plugin to attach
 	void AttachPlugin( PluginInterface *plugin );
 
@@ -458,12 +458,10 @@ public:
 	/// \param[in] pushAtHead True to push the packet so that the next receive call returns it.  False to push it at the end of the queue (obviously pushing it at the end makes the packets out of order)
 	void PushBackPacket( Packet *packet, bool pushAtHead );
 
-	/// \Internal
-	// \param[in] routerInterface The router to use to route messages to systems not directly connected to this system.
+	/// Does nothing, only keeps the slot in the virtual table
 	void SetRouterInterface( RouterInterface *routerInterface );
 
-	/// \Internal
-	// \param[in] routerInterface The router to use to route messages to systems not directly connected to this system.
+	/// Does nothing, only keeps the slot in the virtual table
 	void RemoveRouterInterface( RouterInterface *routerInterface );
 
 	// --------------------------------------------------------------------------------------------Network Simulator Functions--------------------------------------------------------------------------------------------
@@ -742,9 +740,6 @@ protected:
 	// Wait function gets RPC B:
 	// 
 	bool blockOnRPCReply;
-
-	// For redirecting sends through the router plugin.  Unfortunate I have to use this architecture.
-	RouterInterface *router;
 
 	// Nobody would use the internet simulator in a final build.
 #ifndef _RELEASE

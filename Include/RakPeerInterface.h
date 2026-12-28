@@ -410,7 +410,7 @@ public:
 
 	// -------------------------------------------------------------------------------------------- Plugin Functions--------------------------------------------------------------------------------------------
 	/// Attatches a Plugin interface to run code automatically on message receipt in the Receive call
-	/// \note If plugins have dependencies on each other then the order does matter - for example the router plugin should go first because it might route messages for other plugins
+	/// \note If plugins have dependencies on each other then the order does matter
 	/// \param[in] messageHandler Pointer to a plugin to attach
 	virtual void AttachPlugin( PluginInterface *plugin )=0;
 
@@ -424,12 +424,10 @@ public:
 	/// \param[in] pushAtHead True to push the packet so that the next receive call returns it.  False to push it at the end of the queue (obviously pushing it at the end makes the packets out of order)
 	virtual void PushBackPacket( Packet *packet, bool pushAtHead )=0;
 
-	/// \Internal
-	// \param[in] routerInterface The router to use to route messages to systems not directly connected to this system.
+	/// Does nothing, only keeps the slot in the virtual table
 	virtual void SetRouterInterface( RouterInterface *routerInterface )=0;
 
-	/// \Internal
-	// \param[in] routerInterface The router to use to route messages to systems not directly connected to this system.
+	/// Does nothing, only keeps the slot in the virtual table
 	virtual void RemoveRouterInterface( RouterInterface *routerInterface )=0;
 
 	// --------------------------------------------------------------------------------------------Network Simulator Functions--------------------------------------------------------------------------------------------

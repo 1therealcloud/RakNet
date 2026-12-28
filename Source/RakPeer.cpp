@@ -37,7 +37,6 @@
 #include "StringCompressor.h"
 #include "NetworkTypes.h"
 #include "RakSleep.h"
-#include "RouterInterface.h"
 #include "RakAssert.h"
 
 #if !defined ( __APPLE__ ) && !defined ( __APPLE_CC__ )
@@ -133,7 +132,6 @@ RakPeer::RakPeer()
 	allowConnectionResponseIPMigration = false;
 	blockOnRPCReply=false;
 	incomingPasswordLength=0;
-	router=0;
 	splitMessageProgressInterval=0;
 	unreliableTimeout=0;
 	messageHandlerList.reserve(16); // So AttachPlugin doesn't move the list under the network thread
@@ -646,14 +644,7 @@ bool RakPeer::Send( const char *data, const int length, PacketPriority priority,
 	if ( broadcast == false && playerId == UNASSIGNED_PLAYER_ID )
 		return false;
 
-	if (broadcast==false && router && GetIndexFromPlayerID(playerId)==-1)
-	{
-		return router->Send(data, BYTES_TO_BITS(length), priority, reliability, orderingChannel, playerId);
-	}
-	else
-	{
-		SendBuffered(data, length*8, priority, reliability, orderingChannel, playerId, broadcast, RemoteSystemStruct::NO_ACTION);
-	}
+	SendBuffered(data, length*8, priority, reliability, orderingChannel, playerId, broadcast, RemoteSystemStruct::NO_ACTION);
 
 	return true;
 }
@@ -673,16 +664,9 @@ bool RakPeer::Send( RakNet::BitStream * bitStream, PacketPriority priority, Pack
 	if ( broadcast == false && playerId == UNASSIGNED_PLAYER_ID )
 		return false;
 
-	if (broadcast==false && router && GetIndexFromPlayerID(playerId)==-1)
-	{
-		return router->Send((const char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId);
-	}
-	else
-	{
-		// Sends need to be buffered and processed in the update thread because the playerID associated with the reliability layer can change,
-		// from that thread, resulting in a send to the wrong player!  While I could mutex the playerID, that is much slower than doing this
-		SendBuffered((const char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, broadcast, RemoteSystemStruct::NO_ACTION);
-	}
+	// Sends need to be buffered and processed in the update thread because the playerID associated with the reliability layer can change,
+	// from that thread, resulting in a send to the wrong player!  While I could mutex the playerID, that is much slower than doing this
+	SendBuffered((const char*)bitStream->GetData(), bitStream->GetNumberOfBitsUsed(), priority, reliability, orderingChannel, playerId, broadcast, RemoteSystemStruct::NO_ACTION);
 	
 	return true;
 }
@@ -930,8 +914,6 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 	unsigned remoteSystemIndex, sendListIndex; // Iterates into the list of remote systems
 
 	sendListSize=0;
-	bool routeSend;
-	routeSend=false;
 
 	if (broadcast==false)
 	{
@@ -945,8 +927,6 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 			sendList[0]=remoteSystemIndex;
 			sendListSize=1;
 		}
-		else if (router)
-			routeSend=true;
 	}
 	else
 	{
@@ -960,12 +940,10 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 		}
 	}
 
-	if (sendListSize==0 && routeSend==false)
+	if (sendListSize==0)
 	{
 		return false;
 	}
-	if (routeSend)
-		sendListSize=1;
 
 	RakNet::BitStream outgoingBitStream;
 	// remoteSystemList in network thread
@@ -988,10 +966,7 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 		else
 			outgoingBitStream.WriteCompressed( ( unsigned int ) 0 );
 
-		if (routeSend)
-			router->Send((const char*)outgoingBitStream.GetData(), outgoingBitStream.GetNumberOfBitsUsed(), priority,reliability,orderingChannel,playerId);
-		else
-			Send(&outgoingBitStream, priority, reliability, orderingChannel, remoteSystemList[sendList[sendListIndex]].playerId, false);
+		Send(&outgoingBitStream, priority, reliability, orderingChannel, remoteSystemList[sendList[sendListIndex]].playerId, false);
 	}
 
 	return true;
@@ -1951,15 +1926,14 @@ void RakPeer::PushBackPacket( Packet *packet, bool pushAtHead)
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Does nothing, there is no router. Only keeps the slot in the virtual table
 void RakPeer::SetRouterInterface( RouterInterface *routerInterface )
 {
-	router=routerInterface;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// Does nothing, see SetRouterInterface
 void RakPeer::RemoveRouterInterface( RouterInterface *routerInterface )
 {
-	if (router==routerInterface)
-		router=0;
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

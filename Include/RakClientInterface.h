@@ -248,7 +248,7 @@ public:
 	virtual float GetDecompressionRatio( void ) const=0;
 
 	/// Attatches a Plugin interface to run code automatically on message receipt in the Receive call
-	/// \note If plugins have dependencies on each other then the order does matter - for example the router plugin should go first because it might route messages for other plugins
+	/// \note If plugins have dependencies on each other then the order does matter
 	/// \param[in] messageHandler Pointer to a message handler to attach
 	virtual void AttachPlugin( PluginInterface *messageHandler )=0;
 
@@ -337,10 +337,10 @@ public:
 	/// \param[in] pushAtHead True to push the packet so that the next receive call returns it.  False to push it at the end of the queue (obviously pushing it at the end makes the packets out of order)
 	virtual void PushBackPacket( Packet *packet, bool pushAtHead )=0;
 
-	/// \Internal
+	/// Does nothing, only keeps the slot in the virtual table
 	virtual void SetRouterInterface( RouterInterface *routerInterface )=0;
 
-	/// \Internal
+	/// Does nothing, only keeps the slot in the virtual table
 	virtual void RemoveRouterInterface( RouterInterface *routerInterface )=0;
 
 	/// Set the time, in MS, to use before considering ourselves disconnected after not being able to deliver a reliable packet

@@ -248,7 +248,7 @@ public:
 	float GetDecompressionRatio( void ) const;
 	
 	/// Attatches a Plugin interface to run code automatically on message receipt in the Receive call
-	/// \note If plugins have dependencies on each other then the order does matter - for example the router plugin should go first because it might route messages for other plugins
+	/// \note If plugins have dependencies on each other then the order does matter
 	/// \param[in] messageHandler Pointer to a message handler to attach
 	void AttachPlugin( PluginInterface *messageHandler );
 
@@ -333,10 +333,10 @@ public:
 	/// \param[in] pushAtHead True to push the packet so that the next receive call returns it.  False to push it at the end of the queue (obviously pushing it at the end makes the packets out of order)
 	void PushBackPacket( Packet *packet, bool pushAtHead );
 
-	/// \Internal
+	/// Does nothing, only keeps the slot in the virtual table
 	void SetRouterInterface( RouterInterface *routerInterface );
 
-	/// \Internal
+	/// Does nothing, only keeps the slot in the virtual table
 	void RemoveRouterInterface( RouterInterface *routerInterface );
 	
 	/// Given a playerID, returns an index from 0 to the maximum number of players allowed - 1.
