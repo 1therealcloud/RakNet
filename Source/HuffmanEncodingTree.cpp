@@ -38,7 +38,6 @@ void HuffmanEncodingTree::FreeMemory( void )
 	if ( root == 0 )
 		return ;
 		
-	// Use an in-order traversal to delete the tree
 	std::queue<HuffmanEncodingTreeNode *> nodeQueue;
 	
 	HuffmanEncodingTreeNode *node;
@@ -67,10 +66,8 @@ void HuffmanEncodingTree::FreeMemory( void )
 }
 
 
-////#include <stdio.h>
-
 // Given a frequency table of 256 elements, all with a frequency of 1 or more, generate the tree
-void HuffmanEncodingTree::GenerateFromFrequencyTable( unsigned int frequencyTable[ 256 ] )
+void HuffmanEncodingTree::GenerateFromFrequencyTable( const unsigned int frequencyTable[ 256 ] )
 {
 	int counter;
 	HuffmanEncodingTreeNode * node;
