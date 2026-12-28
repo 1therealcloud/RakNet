@@ -83,7 +83,6 @@ BitStream::BitStream( unsigned char* _data, unsigned int lengthInBytes, bool _co
 	{
 		if ( lengthInBytes > 0 )
 		{
-			// <= like the destructor's test: a malloc of exactly BITSTREAM_STACK_ALLOCATION_SIZE bytes would never be freed
 			if (lengthInBytes <= BITSTREAM_STACK_ALLOCATION_SIZE)
 			{
 				data = ( unsigned char* ) stackData;
@@ -118,7 +117,6 @@ BitStream::BitStream( char* _dataC, unsigned int lengthInBytes, bool _copyData )
 	{
 		if ( lengthInBytes > 0 )
 		{
-			// <= like the destructor's test: a malloc of exactly BITSTREAM_STACK_ALLOCATION_SIZE bytes would never be freed
 			if (lengthInBytes <= BITSTREAM_STACK_ALLOCATION_SIZE)
 			{
 				data = ( unsigned char* ) stackData;
@@ -151,7 +149,7 @@ void BitStream::SetNumberOfBitsAllocated( const unsigned int lengthInBits )
 
 BitStream::~BitStream()
 {
-	if ( copyData && numberOfBitsAllocated > BITSTREAM_STACK_ALLOCATION_SIZE << 3)
+	if ( copyData && data != stackData )
 		free( data );  // Use realloc and free so we are more efficient than delete and new for resizing
 }
 
