@@ -73,9 +73,8 @@ void RakClient::Disconnect( unsigned int blockDuration, unsigned char orderingCh
 	RakPeer::Disconnect( blockDuration, orderingChannel );
 }
 
-void RakClient::InitializeSecurity( const char *privKeyP, const char *privKeyQ )
+void RakClient::InitializeSecurity( const char *, const char * )
 {
-	RakPeer::InitializeSecurity( privKeyP, privKeyQ, 0, 0 );
 }
 
 void RakClient::SetPassword( const char *_password )

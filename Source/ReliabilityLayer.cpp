@@ -133,17 +133,6 @@ void ReliabilityLayer::Reset( bool resetVariables )
 }
 
 //-------------------------------------------------------------------------------------------------------
-// Sets up encryption
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::SetEncryptionKey( const unsigned char* key )
-{
-	if ( key )
-		encryptor.SetKey( key );
-	else
-		encryptor.UnsetKey();
-}
-
-//-------------------------------------------------------------------------------------------------------
 // Assign a socket for the reliability layer to use for writing
 //-------------------------------------------------------------------------------------------------------
 #ifdef _MSC_VER
@@ -388,20 +377,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 #endif
     const RakNetTime receiveTime = RakNet::GetTime();
 	UpdateThreadedMemory();
-
-	// decode this whole chunk if the decoder is defined.
-	if ( encryptor.IsKeySet() )
-	{
-		if ( encryptor.Decrypt( ( unsigned char* ) buffer, length, ( unsigned char* ) buffer, &length ) == false )
-		{
-			statistics.bitsWithBadCRCReceived += length * 8;
-			statistics.packetsWithBadCRCReceived++;
-			return false;
-		}
-	}
-
-	statistics.bitsReceived += length * 8;
-	statistics.packetsReceived++;
 
 	RakNet::BitStream socketData( (unsigned char*) buffer, length, false ); // Convert the incoming data to a bitstream for easy parsing
 	time = RakNet::GetTimeNS();
@@ -1031,13 +1006,6 @@ bool ReliabilityLayer::Send( char *data, int numberOfBitsToSend, PacketPriority 
 
 	int maxDataSize = MTUSize - UDP_HEADER_SIZE - headerLength;
 
-	if ( encryptor.IsKeySet() )
-#ifdef TEA_ENCRYPTOR
-		maxDataSize -= 8; // Extra data for the encryptor
-#else
-		maxDataSize -= 16; // Extra data for the encryptor
-#endif
-
 	bool splitPacket = numberOfBytesToSend > maxDataSize;
 
 	// If a split packet, we might have to upgrade the reliability
@@ -1080,7 +1048,7 @@ bool ReliabilityLayer::Send( char *data, int numberOfBitsToSend, PacketPriority 
 
 	if ( splitPacket )   // If it uses a secure header it will be generated here
 	{
-		// Must split the packet.  This will also generate the SHA1 if it is required. It also adds it to the send list.
+		// Must split the packet.  It also adds it to the send list.
 		//InternalPacket packetCopy;
 		//memcpy(&packetCopy, internalPacket, sizeof(InternalPacket));
 		//sendPacketSet[priority].CancelWriteLock(internalPacket);
@@ -1325,8 +1293,6 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 	// if (bitStream->GetNumberOfBytesUsed()>50)
 	//  printf("Sending %i bytes. sendQueue[0].Size()=%i, resendList.Size()=%i\n", bitStream->GetNumberOfBytesUsed(), sendQueue[0].Size(),resendList.Size());
 
-	int oldLength, length;
-
 	// sentFrames++;
 
 #ifndef _RELEASE
@@ -1339,27 +1305,7 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 	}
 #endif
 
-	// Encode the whole bitstream if the encoder is defined.
-
-	if ( encryptor.IsKeySet() )
-	{
-		length = bitStream->GetNumberOfBytesUsed();
-		oldLength = length;
-
-		encryptor.Encrypt( ( unsigned char* ) bitStream->GetData(), length, ( unsigned char* ) bitStream->GetData(), &length );
-		statistics.encryptionBitsSent += ( length - oldLength ) * 8;
-
-#ifdef TEA_ENCRYPTOR
-		assert( ( length % 8 ) == 0 );
-#else
-		assert( ( length % 16 ) == 0 );
-#endif
-
-	}
-	else
-	{
-		length = bitStream->GetNumberOfBytesUsed();
-	}
+	const int length = bitStream->GetNumberOfBytesUsed();
 
 #ifdef __USE_IO_COMPLETION_PORTS
 	if ( readWriteSocket == INVALID_SOCKET )
@@ -1399,13 +1345,6 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 	unsigned messagesSent=0;
 
 	maxDataBitSize = MTUSize - UDP_HEADER_SIZE;
-
-	if ( encryptor.IsKeySet() )
-#ifdef TEA_ENCRYPTOR
-		maxDataBitSize -= 8; // Extra data for the encryptor
-#else
-		maxDataBitSize -= 16; // Extra data for the encryptor
-#endif
 
 	maxDataBitSize <<= 3;
 
@@ -2133,36 +2072,6 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 }
 
 //-------------------------------------------------------------------------------------------------------
-// Get the SHA1 code
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::GetSHA1( unsigned char * const buffer, unsigned int
-				nbytes, char code[ SHA1_LENGTH ] )
-{
-	CSHA1 sha1;
-
-	sha1.Reset();
-	sha1.Update( ( unsigned char* ) buffer, nbytes );
-	sha1.Final();
-	memcpy( code, sha1.GetHash(), SHA1_LENGTH );
-}
-
-//-------------------------------------------------------------------------------------------------------
-// Check the SHA1 code
-//-------------------------------------------------------------------------------------------------------
-bool ReliabilityLayer::CheckSHA1( char code[ SHA1_LENGTH ], unsigned char *
-				  const buffer, unsigned int nbytes )
-{
-	char code2[ SHA1_LENGTH ];
-	GetSHA1( buffer, nbytes, code2 );
-
-	for ( int i = 0; i < SHA1_LENGTH; i++ )
-		if ( code[ i ] != code2[ i ] )
-			return false;
-
-	return true;
-}
-
-//-------------------------------------------------------------------------------------------------------
 // Search the specified list for sequenced packets on the specified ordering
 // stream, optionally skipping those with splitPacketId, and delete them
 //-------------------------------------------------------------------------------------------------------
@@ -2256,13 +2165,6 @@ void ReliabilityLayer::SplitPacket( InternalPacket *internalPacket, int MTUSize 
 	InternalPacket **internalPacketArray;
 
 	maxDataSize = MTUSize - UDP_HEADER_SIZE;
-
-	if ( encryptor.IsKeySet() )
-#ifdef TEA_ENCRYPTOR
-		maxDataSize -= 8; // Extra data for the encryptor
-#else
-		maxDataSize -= 16; // Extra data for the encryptor
-#endif
 
 #ifdef _DEBUG
 	// Make sure we need to split the packet to begin with

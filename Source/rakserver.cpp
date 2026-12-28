@@ -35,14 +35,12 @@ RakServer::RakServer()
 RakServer::~RakServer()
 {}
 
-void RakServer::InitializeSecurity( const char *pubKeyE, const char *pubKeyN )
+void RakServer::InitializeSecurity( const char *, const char * )
 {
-	RakPeer::InitializeSecurity( 0, 0, pubKeyE, pubKeyN );
 }
 
 void RakServer::DisableSecurity( void )
 {
-	RakPeer::DisableSecurity();
 }
 
 #ifdef _MSC_VER
