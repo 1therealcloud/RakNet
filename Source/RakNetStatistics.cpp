@@ -35,7 +35,13 @@ static void UpdateRates(const RakNetStatisticsStruct* s) {
         bpsSent = bpsReceived = 0.0;
         lastConnectionStartTime = s->connectionStartTime;
     }
-    else if (elapsed >= 3000 || (elapsed >= 1000 && (s->totalBitsSent != lastSentBits || s->bitsReceived != lastReceivedBits))) {
+    else if (s->totalBitsSent == lastSentBits && s->bitsReceived == lastReceivedBits) {
+        // The time stays, the next numbers are for all of it
+        if (elapsed >= 3000)
+            bpsSent = bpsReceived = 0.0;
+        return;
+    }
+    else if (elapsed >= 1000) {
         bpsSent = (double) (s->totalBitsSent - lastSentBits) * 1000.0 / elapsed;
         bpsReceived = (double) (s->bitsReceived - lastReceivedBits) * 1000.0 / elapsed;
     }
