@@ -1956,16 +1956,8 @@ bool RakPeer::IsNetworkSimulatorActive( void )
 
 RPCMap* RakPeer::GetRPCMap( const PlayerID playerId)
 {
-    if (playerId==UNASSIGNED_PLAYER_ID)
-		return &rpcMap;
-	else
-	{
-		RemoteSystemStruct *rss=GetRemoteSystemFromPlayerID(playerId, false, true);
-		if (rss)
-			return &(rss->rpcMap);
-		else
-			return 0;
-	}
+	// The ids are the same on all systems, there are no maps of the others
+	return playerId==UNASSIGNED_PLAYER_ID ? &rpcMap : 0;
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2316,7 +2308,6 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 		if ( remoteSystemList[ i ].isActive==false )
 		{
 			remoteSystem=remoteSystemList+i;
-			remoteSystem->rpcMap.Clear();
 			remoteSystem->connectMode=connectionMode;
 			remoteSystem->playerId = playerId;
 			remoteSystem->reliabilityLayer.SetSplitMessageProgressInterval(splitMessageProgressInterval);
@@ -2474,17 +2465,14 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
     if ( (unsigned char)data[0] == ID_TIMESTAMP )
         incomingBitStream.IgnoreBits( 8 * (sizeof(RakNetTime) + sizeof(unsigned char)) );
 
-    // The native read overwrites only the low byte of the length argument.
-    // Its result is not checked before looking up the numeric RPC identifier.
-    incomingBitStream.ReadBits( (unsigned char *)&length, 8, true );
-    RPCIndex rpcIndex = rpcMap.GetIndexFromFunctionName( (unsigned char)length );
+    unsigned char uniqueIdentifier;
+    if ( incomingBitStream.ReadBits( &uniqueIdentifier, 8, true ) == false )
+        return false;
     if ( incomingBitStream.ReadCompressed( rpcParms.numberOfBitsOfData ) == false )
         return false;
-    if ( rpcIndex == (RPCIndex)UNDEFINED_RPC_INDEX )
-        return false;
 
-    RPCNode *node = rpcMap.GetNodeFromIndex( rpcIndex );
-    if ( node == 0 || node->staticFunctionPointer == 0 )
+    RPCNode *node = rpcMap.GetNode( uniqueIdentifier );
+    if ( node == 0 )
         return false;
 
     if ( rpcParms.numberOfBitsOfData == 0 )

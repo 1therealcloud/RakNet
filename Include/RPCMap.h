@@ -53,21 +53,12 @@ struct RAK_DLL_EXPORT RPCMap
 {
 public:
 	RPCMap();
-	~RPCMap();
-	void Clear(void);
-    RPCNode *GetNodeFromIndex(RPCIndex index);
-	RPCNode *GetNodeFromFunctionName(unsigned char uniqueIdentifier);
-	RPCIndex GetIndexFromFunctionName(unsigned char uniqueIdentifier);
-	void AddIdentifierWithFunction(unsigned char uniqueIdentifier, void *functionPointer, bool isPointerToMember);
-#ifdef SAMPSRV
-	RPCNode *GetNodeFromFunctionName(int *uniqueIdentifier);
-	RPCIndex GetIndexFromFunctionName(int *uniqueIdentifier);
-	void AddIdentifierWithFunction(int *uniqueIdentifier, void *functionPointer, bool isPointerToMember);
-	void AddIdentifierAtIndex(RPCIndex insertionIndex);
-	void RemoveNode(int *uniqueIdentifier);
-#endif
+
+	/// \return 0 if nothing is registered with this id
+	RPCNode *GetNode( unsigned char uniqueIdentifier );
+	void AddIdentifierWithFunction( unsigned char uniqueIdentifier, void *functionPointer, bool isPointerToMember );
 protected:
-	RPCNode *rpcSet[256];
+	RPCNode rpcSet[ 256 ];
 };
 
 #endif

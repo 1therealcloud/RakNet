@@ -525,7 +525,6 @@ public:
 		RakNetTime lastReliableSend; /// When did the last reliable send occur.  Reliable sends must occur at least once every timeoutTime/2 units to notice disconnects
 		RakNet::BitStream staticData; /// static data.  Only used by the user thread.
 		RakNetTime connectionTime; /// connection time, if active.
-		RPCMap rpcMap; /// Mapping of RPC calls to single byte integers to save transmission bandwidth.
 		enum ConnectMode {NO_ACTION, DISCONNECT_ASAP, DISCONNECT_ASAP_SILENTLY, DISCONNECT_ON_NO_ACK, REQUESTED_CONNECTION, HANDLING_CONNECTION_REQUEST, UNVERIFIED_SENDER, CONNECTED};
 		std::atomic<ConnectMode> connectMode;
 
@@ -712,7 +711,7 @@ protected:
 	void ClearRequestedConnectionList(void);
 	void AddPacketToProducer(Packet *p);
 
-	RPCMap rpcMap; // Can't use StrPtrHash because runtime insertions will screw up the indices
+	RPCMap rpcMap;
 	int MTUSize;
 	bool trackFrequencyTable;
 	int threadSleepTimer;
