@@ -1976,6 +1976,7 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 		bool firstWrite=true;
 		static RakNetStatisticsStruct sum;
 		RakNetStatisticsStruct *systemStats;
+		memset( &sum, 0, sizeof( sum ) );
 		// Return a crude sum
 		for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
 		{

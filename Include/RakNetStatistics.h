@@ -85,14 +85,13 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 		{
 			messageSendBuffer[i]+=other.messageSendBuffer[i];
 			messagesSent[i]+=other.messagesSent[i];
+			reliableMessagesSent[i]+=other.reliableMessagesSent[i];
 			messageDataBitsSent[i]+=other.messageDataBitsSent[i];
 			messageTotalBitsSent[i]+=other.messageTotalBitsSent[i];
 		}
 
 		packetsContainingOnlyAcknowlegements+=other.packetsContainingOnlyAcknowlegements;
-		// for samp compatibility: the original adds the wrong field here
-		acknowlegementsSent+=other.packetsContainingOnlyAcknowlegements;
-
+		acknowlegementsSent+=other.acknowlegementsSent;
 		acknowlegementsPending+=other.acknowlegementsPending;
 		acknowlegementBitsSent+=other.acknowlegementBitsSent;
 		packetsContainingOnlyAcknowlegementsAndResends+=other.packetsContainingOnlyAcknowlegementsAndResends;
@@ -121,6 +120,7 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 		duplicateMessagesReceived+=other.duplicateMessagesReceived;
 		messagesWaitingForReassembly+=other.messagesWaitingForReassembly;
 		internalOutputQueueSize+=other.internalOutputQueueSize;
+		bitsPerSecond+=other.bitsPerSecond;
 	}
 
 };
