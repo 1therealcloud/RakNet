@@ -16,7 +16,6 @@
 
 #include "RakServer.h"
 #include "PacketEnumerations.h"
-#include "GetTime.h"
 #include <string.h>
 #include <time.h>
 

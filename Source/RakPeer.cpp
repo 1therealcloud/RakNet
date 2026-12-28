@@ -26,17 +26,16 @@
 #include <pthread.h>
 #endif
 #include <algorithm>
+#include <thread>
 #include <ctype.h> // toupper
 #include <stdio.h>
 #include <string.h>
-#include "GetTime.h"
 #include "PacketEnumerations.h"
 #include "DatagramEncryption.h"
 #include "HuffmanEncodingTree.h"
 #include "PluginInterface.h"
 #include "StringCompressor.h"
 #include "NetworkTypes.h"
-#include "RakSleep.h"
 #include "RakAssert.h"
 
 #if !defined ( __APPLE__ ) && !defined ( __APPLE_CC__ )
@@ -289,7 +288,7 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 			// Wait for the threads to activate.  When they are active they will set these variables to true
 
 			while (  /*isRecvfromThreadActive==false || */isMainLoopThreadActive == false )
-				RakSleep(10);
+				std::this_thread::sleep_for( std::chrono::milliseconds( 10 ) );
 
 		}
 	}
@@ -476,7 +475,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 			// This will probably cause the update thread to run which will probably
 			// send the disconnection notification
 
-			RakSleep(15);
+			std::this_thread::sleep_for( std::chrono::milliseconds( 15 ) );
 			time = RakNet::GetTime();
 		}
 	}
@@ -493,7 +492,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	}
 
 	while ( isMainLoopThreadActive )
-		RakSleep(15);
+		std::this_thread::sleep_for( std::chrono::milliseconds( 15 ) );
 
 	// remoteSystemList in Single thread
 	for ( i = 0; i < systemListSize; i++ )
@@ -3859,7 +3858,7 @@ void* UpdateNetworkLoop( void* arguments )
 		if ( rakPeer->threadSleepTimer > 0 )
 			SocketLayer::Instance()->WaitForData( rakPeer->connectionSocket, rakPeer->threadSleepTimer );
 		else if ( rakPeer->threadSleepTimer == 0 )
-			RakSleep( 0 );
+			std::this_thread::yield();
 	}
 
 	rakPeer->isMainLoopThreadActive = false;

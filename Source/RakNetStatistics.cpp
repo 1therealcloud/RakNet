@@ -17,7 +17,6 @@
 #include "RakNetStatistics.h"
 #include <stdio.h> // sprintf
 #include "BitStream.h" // BITS_TO_BYTES
-#include "GetTime.h"
 
 // for samp compatibility: state of the previous verbosity level 1 call (external globals in the original)
 unsigned lastSampleTime;

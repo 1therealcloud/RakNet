@@ -15,7 +15,6 @@
 /// option) any later version.
 
 #include "ReliabilityLayer.h"
-#include "GetTime.h"
 #include "SocketLayer.h"
 #include "PluginInterface.h"
 #include "RakAssert.h"

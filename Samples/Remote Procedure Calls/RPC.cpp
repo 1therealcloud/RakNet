@@ -3,7 +3,8 @@
 #include "RakNetworkFactory.h"
 #include "BitStream.h"
 #include "NetworkTypes.h"
-#include "RakSleep.h"
+#include <chrono>
+#include <thread>
 #include <stdio.h>
 #include <string.h>
 
@@ -31,7 +32,7 @@ void serverRPC(RPCParameters *rpcParameters)
 		printf("In serverRPC no input");
 
 	rakServer->RPC(&clientRpcId, "From serverRPC", (int) (strlen("From serverRPC")+1)*8, HIGH_PRIORITY, RELIABLE, 0, rpcParameters->sender, false, false, UNASSIGNED_NETWORK_ID, 0);
-	RakSleep(1000);
+	std::this_thread::sleep_for( std::chrono::milliseconds( 1000 ) );
 	quit=true;
 }
 

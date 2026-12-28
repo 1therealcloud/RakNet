@@ -4,7 +4,6 @@
 #include <stdlib.h> // For atoi
 #include <cstring> // For strlen
 #include "RakNetStatistics.h"
-#include "GetTime.h"
 #include "PacketEnumerations.h"
 #include "MTUSize.h"
 #include <stdio.h>

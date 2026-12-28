@@ -1,7 +1,6 @@
 #include "RakNetworkFactory.h"
 #include "RakServerInterface.h"
 #include "RakClientInterface.h"
-#include "GetTime.h"
 #include "PacketEnumerations.h"
 #include "BitStream.h"
 #include <cstdio>

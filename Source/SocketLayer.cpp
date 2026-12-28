@@ -25,7 +25,7 @@
 #include "DatagramEncryption.h"
 #include <assert.h>
 #include "MTUSize.h"
-#include "RakSleep.h"
+#include <thread>
 
 #ifdef _WIN32
 #include <process.h>
@@ -388,7 +388,7 @@ void SocketLayer::WaitForData( const SOCKET s, int ms )
 	timeout.tv_usec = ( ms % 1000 ) * 1000;
 
 	if ( select( (int) s + 1, &readSet, 0, 0, &timeout ) == SOCKET_ERROR )
-		RakSleep( ms );
+		std::this_thread::sleep_for( std::chrono::milliseconds( ms ) );
 }
 
 #ifdef _MSC_VER

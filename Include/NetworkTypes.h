@@ -20,6 +20,7 @@
 
 #include "RakNetDefines.h"
 #include "Export.h"
+#include <chrono>
 
 /// Forward declaration
 namespace RakNet
@@ -43,6 +44,21 @@ typedef unsigned char MessageID;
 // Milliseconds, overflow after about 7 weeks.  Part of the protocol
 typedef unsigned int RakNetTime;
 typedef long long RakNetTimeNS;
+
+namespace RakNet
+{
+	/// Microseconds, despite the name
+	inline RakNetTimeNS GetTimeNS( void )
+	{
+		return std::chrono::duration_cast<std::chrono::microseconds>( std::chrono::steady_clock::now().time_since_epoch() ).count();
+	}
+
+	/// Milliseconds.  This is the function RakNet uses to represent time.
+	inline RakNetTime GetTime( void )
+	{
+		return (RakNetTime)( GetTimeNS() / 1000 );
+	}
+}
 
 // for samp compatibility: pack public network and RPC structures
 #pragma pack(push, 1)
