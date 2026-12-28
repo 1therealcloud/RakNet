@@ -345,12 +345,13 @@ void StringCompressor::EncodeString( const char *input, int maxCharsToWrite, Rak
 
 	int charsToWrite;
 
-	if ( maxCharsToWrite<=0 || ( int ) strlen( input ) < maxCharsToWrite )
+	if ( maxCharsToWrite<=0 )
 		charsToWrite = ( int ) strlen( input );
 	else
-		charsToWrite = maxCharsToWrite - 1;
+		charsToWrite = ( int ) strnlen( input, maxCharsToWrite - 1 );
 
-	huffmanEncodingTree->EncodeArray( ( unsigned char* ) input, charsToWrite, &encodedBitStream );
+	// The length goes in 16 bits, and whole bytes are written
+	huffmanEncodingTree->EncodeArray( ( unsigned char* ) input, charsToWrite, &encodedBitStream, 65528 );
 
 	stringBitLength = ( unsigned short ) encodedBitStream.GetNumberOfBitsUsed();
 

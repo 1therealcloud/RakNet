@@ -43,7 +43,8 @@ public:
 	/// \param [in] input Array of bytes to encode
 	/// \param [in] sizeInBytes size of \a input
 	/// \param [out] output The bitstream to write to
-	void EncodeArray( unsigned char *input, unsigned sizeInBytes, RakNet::BitStream * output );
+	/// \param [in] maxBits The bytes that don't fit into this many bits are left out
+	void EncodeArray( unsigned char *input, unsigned sizeInBytes, RakNet::BitStream * output, unsigned maxBits = 0xFFFFFFFF );
 	
 	// Decodes an array encoded by EncodeArray()
 	unsigned DecodeArray( RakNet::BitStream * input, unsigned sizeInBits, unsigned maxCharsToWrite, unsigned char *output );

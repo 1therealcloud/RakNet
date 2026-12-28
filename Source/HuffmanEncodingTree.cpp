@@ -174,13 +174,18 @@ void HuffmanEncodingTree::GenerateFromFrequencyTable( unsigned int frequencyTabl
 }
 
 // Pass an array of bytes to array and a preallocated BitStream to receive the output
-void HuffmanEncodingTree::EncodeArray( unsigned char *input, unsigned sizeInBytes, RakNet::BitStream * output )
+void HuffmanEncodingTree::EncodeArray( unsigned char *input, unsigned sizeInBytes, RakNet::BitStream * output, unsigned maxBits )
 {		
 	unsigned counter;
+	unsigned bitsWritten = 0;
 	
 	// For each input byte, Write out the corresponding series of 1's and 0's that give the encoded representation
 	for ( counter = 0; counter < sizeInBytes; counter++ )
 	{
+		bitsWritten += encodingTable[ input[ counter ] ].bitLength;
+		if ( bitsWritten > maxBits )
+			break;
+
 		output->WriteBits( encodingTable[ input[ counter ] ].encoding, encodingTable[ input[ counter ] ].bitLength, false ); // Data is left aligned
 	}
 	
