@@ -924,7 +924,9 @@ namespace RakNet
 		if (var > 1.0f)
 			var=1.0f;
 		// 4 bytes on the wire: unsigned long is 8 bytes on 64 bit gcc/clang
-		Write((unsigned int)((var+1.0)*2147483648.0));
+		// 1.0 doesn't fit
+		const double compressed = (var+1.0)*2147483648.0;
+		Write((unsigned int)(compressed < 4294967295.0 ? compressed : 4294967295.0));
 	}
 
 	/// Write any integral type to a bitstream.  If the current value is different from the last value
@@ -1026,8 +1028,7 @@ namespace RakNet
 	template <>
 		inline bool BitStream::Read(PlayerID &var)
 	{
-		Read(var.binaryAddress);
-		return Read(var.port);
+		return Read(var.binaryAddress) && Read(var.port);
 	}
 
 	/// Read an networkID from a bitstream
@@ -1035,8 +1036,8 @@ namespace RakNet
 	template <>
 		inline bool BitStream::Read(NetworkID &var)
 	{
-		if (NetworkID::IsPeerToPeerMode()) // Use the function rather than directly access the member or DLL users will get an undefined external error
-			Read(var.playerId);
+		if (NetworkID::IsPeerToPeerMode() && Read(var.playerId) == false) // Use the function rather than directly access the member or DLL users will get an undefined external error
+			return false;
 		return Read(var.localSystemId);
 	}
 
@@ -1048,11 +1049,9 @@ namespace RakNet
 		inline bool BitStream::ReadDelta(templateType &var)
 	{
 		bool dataWritten;
-		bool success;
-		success=Read(dataWritten);
-		if (dataWritten)
-			success=Read(var);
-		return success;
+		if (Read(dataWritten) == false)
+			return false;
+		return dataWritten == false || Read(var);
 	}
 
 	/// Read a bool from a bitstream
@@ -1152,11 +1151,9 @@ namespace RakNet
 		inline bool BitStream::ReadCompressedDelta(templateType &var)
 	{
 		bool dataWritten;
-		bool success;
-		success=Read(dataWritten);
-		if (dataWritten)
-			success=ReadCompressed(var);
-		return success;
+		if (Read(dataWritten) == false)
+			return false;
+		return dataWritten == false || ReadCompressed(var);
 	}
 
 	/// Read a bool from a bitstream
@@ -1209,7 +1206,7 @@ namespace RakNet
 	{
 		templateType magnitude = sqrt(x * x + y * y + z * z);
 		Write((float)magnitude);
-		if (magnitude > 0.0)
+		if ((float)magnitude > 0.00001f) // The same as in ReadVector
 		{
 			WriteCompressed((float)(x/magnitude));
 			WriteCompressed((float)(y/magnitude));
@@ -1224,9 +1221,9 @@ namespace RakNet
 		Write((bool)(x<0.0));
 		Write((bool)(y<0.0));
 		Write((bool)(z<0.0));
-		Write((unsigned short)(fabs(x)*65535.0));
-		Write((unsigned short)(fabs(y)*65535.0));
-		Write((unsigned short)(fabs(z)*65535.0));
+		Write((unsigned short)(fabs(x) < 1.0 ? fabs(x)*65535.0 : 65535.0));
+		Write((unsigned short)(fabs(y) < 1.0 ? fabs(y)*65535.0 : 65535.0));
+		Write((unsigned short)(fabs(z) < 1.0 ? fabs(z)*65535.0 : 65535.0));
 		// Leave out w and calculate it on the target
 	}
 
@@ -1264,9 +1261,9 @@ namespace RakNet
 		if (qx < 0.0) qx=0.0;
 		if (qy < 0.0) qy=0.0;
 		if (qz < 0.0) qz=0.0;
-		qx = _copysign( qx, m21 - m12 );
-		qy = _copysign( qy, m02 - m20 );
-		qz = _copysign( qz, m10 - m01 );
+		qx = copysign( qx, m21 - m12 );
+		qy = copysign( qy, m02 - m20 );
+		qz = copysign( qz, m10 - m01 );
 
 		WriteNormQuat(qw,qx,qy,qz);
 	}
@@ -1274,34 +1271,19 @@ namespace RakNet
 	template <class templateType> // templateType for this function must be a float or double
 		bool BitStream::ReadNormVector( templateType &x, templateType &y, templateType &z )
 	{
-		bool yZero, zZero;
-		bool xNeg;
-		float cy,cz;
+		bool xNeg, yZero, zZero;
+		float cy=0.0f,cz=0.0f;
 
-		Read(xNeg);
-
-		Read(yZero);
-		if (yZero)
-			y=0.0;
-		else
-		{
-			ReadCompressed(cy);
-			y=cy;
-		}
-
-		if (!Read(zZero))
+		if (!Read(xNeg) || !Read(yZero) || (!yZero && !ReadCompressed(cy)) ||
+			!Read(zZero) || (!zZero && !ReadCompressed(cz)))
 			return false;
 
-		if (zZero)
-			z=0.0;
-		else
-		{
-			if (!ReadCompressed(cz))
-				return false;
-			z=cz;
-		}
+		y=cy;
+		z=cz;
 
-		x = (templateType) (sqrtf((templateType)1.0 - y*y - z*z));
+		// Less than 0 because of the lost accuracy, or if the sender lies
+		const float difference = (float)(1.0 - y*y - z*z);
+		x = (templateType) (difference > 0.0f ? sqrtf(difference) : 0.0f);
 		if (xNeg)
 			x=-x;
 		return true;
@@ -1316,9 +1298,7 @@ namespace RakNet
 		if (magnitude>0.00001f)
 		{
 			float cx,cy,cz;
-			ReadCompressed(cx);
-			ReadCompressed(cy);
-			if (!ReadCompressed(cz))
+			if (!ReadCompressed(cx) || !ReadCompressed(cy) || !ReadCompressed(cz))
 				return false;
 			x=cx;
 			y=cy;
@@ -1341,13 +1321,7 @@ namespace RakNet
 	{
 		bool cwNeg, cxNeg, cyNeg, czNeg;
 		unsigned short cx,cy,cz;
-		Read(cwNeg);
-		Read(cxNeg);
-		Read(cyNeg);
-		Read(czNeg);
-		Read(cx);
-		Read(cy);
-		if (!Read(cz))
+		if (!Read(cwNeg) || !Read(cxNeg) || !Read(cyNeg) || !Read(czNeg) || !Read(cx) || !Read(cy) || !Read(cz))
 			return false;
 
 		// Calculate w from x,y,z

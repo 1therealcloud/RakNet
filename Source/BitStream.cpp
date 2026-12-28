@@ -29,11 +29,6 @@
 
 // Was included for memset which now comes from string.h instead
 
-// MSWin uses _copysign, others use copysign...
-#ifndef _WIN32
-#define _copysign copysign
-#endif
-
 using namespace RakNet;
 
 #ifdef _MSC_VER
