@@ -281,6 +281,9 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 #endif
     const RakNetTime receiveTime = RakNet::GetTime();
 
+	statistics.bitsReceived += length * 8;
+	statistics.packetsReceived++;
+
 	RakNet::BitStream socketData( (unsigned char*) buffer, length, false ); // Convert the incoming data to a bitstream for easy parsing
 	time = RakNet::GetTimeNS();
 
