@@ -1601,7 +1601,7 @@ unsigned int RakPeer::GetNumberOfAddresses( void )
 
 	int i = 0;
 
-	while ( ipList[ i ][ 0 ] )
+	while ( i < 10 && ipList[ i ][ 0 ] )
 		i++;
 
 	return i;

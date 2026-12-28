@@ -276,7 +276,7 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	char data[ MAXIMUM_MTU_SIZE ];
 	sockaddr_in sa;
 
-	const socklen_t len2 = sizeof( struct sockaddr_in );
+	socklen_t len2 = sizeof( struct sockaddr_in );
 	sa.sin_family = AF_INET;
 
 #ifdef _DEBUG
@@ -291,7 +291,7 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 		return SOCKET_ERROR;
 	}
 
-	len = recvfrom( s, data, MAXIMUM_MTU_SIZE, 0, ( sockaddr* ) & sa, ( socklen_t* ) & len2 );
+	len = recvfrom( s, data, MAXIMUM_MTU_SIZE, 0, ( sockaddr* ) & sa, &len2 );
 
 	if ( len != SOCKET_ERROR )
 	{
@@ -425,7 +425,7 @@ void SocketLayer::WaitForData( const SOCKET s, const SOCKET wakeSocket, int ms )
 #endif
 int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int binaryAddress, unsigned short port )
 {
-	if ( s == INVALID_SOCKET )
+	if ( s == INVALID_SOCKET || length <= 0 )
 	{
 		return -1;
 	}
@@ -439,25 +439,14 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 #ifndef SAMPSRV
 	// for samp compatibility: every datagram goes out encoded
 	unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
-	if ( length < 0 || length >= DATAGRAM_BUFFER_SIZE )
+	if ( length >= DATAGRAM_BUFFER_SIZE )
 		return -1;
 	EncodeDatagram( datagramBuffer, data, &length );
 
-	do
-	{
-		// TODO - use WSASendTo which is faster.
-		len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
-	}
-	while ( len == 0 );
+	len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 #else
 	// for samp compatibility: the server sends its datagrams as they are
-
-	do
-	{
-		// TODO - use WSASendTo which is faster.
-		len = sendto( s, data, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
-	}
-	while ( len == 0 );
+	len = sendto( s, data, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 #endif
 
 	if ( len != SOCKET_ERROR )
