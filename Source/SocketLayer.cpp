@@ -229,7 +229,7 @@ int DecodeDatagram(unsigned char *output, const char *data, int *length);
 int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 {
 	int len;
-	char data[ MAXIMUM_MTU_SIZE ];
+	char data[ MAXIMUM_MTU_SIZE + 1 ];
 	sockaddr_in sa;
 
 	socklen_t len2 = sizeof( struct sockaddr_in );
@@ -247,7 +247,14 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 		return SOCKET_ERROR;
 	}
 
-	len = recvfrom( s, data, MAXIMUM_MTU_SIZE, 0, ( sockaddr* ) & sa, &len2 );
+	len = recvfrom( s, data, sizeof( data ), 0, ( sockaddr* ) & sa, &len2 );
+
+	// Only windows reports an oversized datagram, the others cut it
+	if ( len > MAXIMUM_MTU_SIZE )
+	{
+		*errorCode = 0;
+		return 1;
+	}
 
 	if ( len != SOCKET_ERROR )
 	{
