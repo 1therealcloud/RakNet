@@ -14,7 +14,7 @@
 /// Software Foundation; either version 2 of the License, or (at your
 /// option) any later version.
 
-#include "DS_HuffmanEncodingTree.h"
+#include "HuffmanEncodingTree.h"
 #include <queue>
 #include "BitStream.h"
 #include <assert.h> 

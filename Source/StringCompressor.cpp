@@ -15,7 +15,7 @@
 /// option) any later version.
 
 #include "StringCompressor.h"
-#include "DS_HuffmanEncodingTree.h"
+#include "HuffmanEncodingTree.h"
 #include "BitStream.h"
 #include <assert.h>
 #include <string.h>

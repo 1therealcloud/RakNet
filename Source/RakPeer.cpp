@@ -33,7 +33,7 @@
 #include "GetTime.h"
 #include "PacketEnumerations.h"
 #include "DatagramEncryption.h"
-#include "DS_HuffmanEncodingTree.h"
+#include "HuffmanEncodingTree.h"
 #include "PluginInterface.h"
 #include "StringCompressor.h"
 #include "NetworkTypes.h"
