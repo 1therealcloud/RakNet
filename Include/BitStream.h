@@ -52,7 +52,7 @@ namespace RakNet
 		
 		/// Initialize the BitStream, immediately setting the data it contains to a predefined pointer.
 		/// Set \a _copyData to true if you want to make an internal copy of the data you are passing. Set it to false to just save a pointer to the data.
-		/// You shouldn't call Write functions with \a _copyData as false, as this will write to unallocated memory
+		/// Write functions with \a _copyData as false write to that data, and to a copy of it once there is no room
 		/// 99% of the time you will use this function to cast Packet::data to a bitstream for reading, in which case you should write something as follows:
 		/// \code
 		/// RakNet::BitStream bs(packet->data, packet->length, false);
@@ -66,6 +66,10 @@ namespace RakNet
 		
 		/// Destructor 
 		~BitStream();
+		
+		/// A copy would free the same memory. Use Write( BitStream* )
+		BitStream( const BitStream& ) = delete;
+		BitStream& operator=( const BitStream& ) = delete;
 		
 		/// Resets the bitstream for reuse.
 		void Reset( void );

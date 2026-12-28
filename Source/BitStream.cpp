@@ -171,7 +171,7 @@ void BitStream::Reset( void )
 // Write an array or casted stream
 void BitStream::Write( const char* input, const int numberOfBytes )
 {
-	if (numberOfBytes==0 || input==0)
+	if (numberOfBytes<=0 || input==0)
 		return;
 
 	// Optimization:
@@ -603,12 +603,6 @@ void BitStream::AddBitsAndReallocate( const int numberOfBitsToWrite )
 	
 	if ( numberOfBitsToWrite + numberOfBitsUsed > 0 && ( ( numberOfBitsAllocated - 1 ) >> 3 ) < ( ( newNumberOfBitsAllocated - 1 ) >> 3 ) )   // If we need to allocate 1 or more new bytes
 	{
-#ifdef _DEBUG
-		// If this assert hits then we need to specify true for the third parameter in the constructor
-		// It needs to reallocate to hold all the data and can't do it unless we allocated to begin with
-		assert( copyData == true );
-#endif
-
 		// Less memory efficient but saves on news and deletes
 		newNumberOfBitsAllocated = ( numberOfBitsToWrite + numberOfBitsUsed ) * 2;
 		// Use realloc and free so we are more efficient than delete and new for resizing
@@ -622,6 +616,14 @@ void BitStream::AddBitsAndReallocate( const int numberOfBitsToWrite )
 				 // need to copy the stack data over to our new memory area too
 				 memcpy ((void *)data, (void *)stackData, BITS_TO_BYTES( numberOfBitsAllocated )); 
 			 }
+		}
+		else if (copyData==false)
+		{
+			// The memory isn't ours, leave it to the owner
+			unsigned char *newData = ( unsigned char* ) malloc( amountToAllocate );
+			memcpy( newData, data, BITS_TO_BYTES( numberOfBitsAllocated ) );
+			data = newData;
+			copyData = true;
 		}
 		else
 		{
