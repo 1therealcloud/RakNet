@@ -18,10 +18,38 @@
 #include <stdio.h> // sprintf
 #include "BitStream.h" // BITS_TO_BYTES
 
-// for samp compatibility: state of the previous verbosity level 1 call (external globals in the original)
-unsigned lastSampleTime;
-unsigned long long lastSentBits;
-unsigned long long lastReceivedBits;
+// The rates of verbosity level 1
+static RakNetTime lastSampleTime;
+static RakNetTime lastConnectionStartTime;
+static unsigned long long lastSentBits;
+static unsigned long long lastReceivedBits;
+static double bpsSent;
+static double bpsReceived;
+
+// This is called every frame, while the numbers may come from the server once a second
+static void UpdateRates(const RakNetStatisticsStruct* s) {
+    const RakNetTime time = RakNet::GetTime();
+    const RakNetTime elapsed = time - lastSampleTime;
+    if (s->connectionStartTime != lastConnectionStartTime || s->totalBitsSent < lastSentBits || s->bitsReceived < lastReceivedBits) {
+        // Another connection
+        bpsSent = bpsReceived = 0.0;
+        lastConnectionStartTime = s->connectionStartTime;
+    }
+    else if (elapsed >= 3000 || (elapsed >= 1000 && (s->totalBitsSent != lastSentBits || s->bitsReceived != lastReceivedBits))) {
+        bpsSent = (double) (s->totalBitsSent - lastSentBits) * 1000.0 / elapsed;
+        bpsReceived = (double) (s->bitsReceived - lastReceivedBits) * 1000.0 / elapsed;
+    }
+    else
+        return;
+
+    lastSentBits = s->totalBitsSent;
+    lastReceivedBits = s->bitsReceived;
+    lastSampleTime = time;
+}
+
+static double GetPacketloss(const RakNetStatisticsStruct* s) {
+    return s->totalBitsSent ? 100.0 * s->messagesTotalBitsResent / s->totalBitsSent : 0.0;
+}
 
 void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLevel) {
     if (!s) {
@@ -29,19 +57,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
         return;
     }
     if (verbosityLevel==1) {
-        RakNetTime time = RakNet::GetTime();
-        double elapsedTime;
-        double bpsSent;
-        double bpsReceived;
-        // for samp compatibility: rates since the previous call
-        if (lastSampleTime == 0)
-            lastSampleTime = s->connectionStartTime;
-        elapsedTime = (int)(time-lastSampleTime) / 1000.0;
-        bpsSent = (double) (unsigned)(s->totalBitsSent - lastSentBits) / elapsedTime;
-        bpsReceived = (double) (unsigned)(s->bitsReceived - lastReceivedBits) / elapsedTime;
-        lastSentBits = s->totalBitsSent;
-        lastReceivedBits = s->bitsReceived;
-        lastSampleTime = RakNet::GetTime();
+        UpdateRates(s);
         sprintf(buffer,
             "Messages in Send buffer: %u\n"
             "Messages sent: %u\n"
@@ -67,7 +83,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->messagesOnResendQueue,
 			s->messageResends,
 			(unsigned)(BITS_TO_BYTES( s->messagesTotalBitsResent )),
-			100.0f * ( float ) s->messagesTotalBitsResent / ( float ) s->totalBitsSent,
+			GetPacketloss(s),
 			s->duplicateMessagesReceived + s->invalidMessagesReceived + s->messagesReceived,
 			(unsigned)(BITS_TO_BYTES( s->bitsReceived + s->bitsWithBadCRCReceived )),
 			s->acknowlegementsReceived,
@@ -83,8 +99,8 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
         double bpsSent;
         double bpsReceived;
         elapsedTime = (time-s->connectionStartTime) / 1000.0f;
-        bpsSent = (double) s->totalBitsSent / elapsedTime;
-        bpsReceived= (double) s->bitsReceived / elapsedTime;
+        bpsSent = elapsedTime > 0 ? (double) s->totalBitsSent / elapsedTime : 0.0;
+        bpsReceived = elapsedTime > 0 ? (double) s->bitsReceived / elapsedTime : 0.0;
         sprintf(buffer,
             "Bytes sent:\t\t\t\t%u\n"
             "Messages in send buffer:\t\tSP:%u HP:%u MP:%u LP:%u\n"
@@ -132,7 +148,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->packetsReceived + s->packetsWithBadCRCReceived, s->packetsReceived, s->packetsWithBadCRCReceived,
 			s->acknowlegementsReceived + s->duplicateAcknowlegementsReceived, s->acknowlegementsReceived, s->duplicateAcknowlegementsReceived,
 			s->messagesReceived + s->invalidMessagesReceived + s->duplicateMessagesReceived, s->messagesReceived, s->invalidMessagesReceived, s->duplicateMessagesReceived,
-			100.0f * ( float ) s->messagesTotalBitsResent / ( float ) s->totalBitsSent,
+			GetPacketloss(s),
 			s->packetsSent,
 			s->acknowlegementsSent,
 			s->acknowlegementsPending,
@@ -179,7 +195,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
             s->messagesSent[0]+s->messagesSent[1]+s->messagesSent[2]+s->messagesSent[3],
             (unsigned)((s->totalBitsSent+7)>>3),
             s->acknowlegementsSent,s->acknowlegementsPending,s->messagesOnResendQueue,
-            s->messageResends,(unsigned)((s->messagesTotalBitsResent+7)>>3),100.0f * ( float ) s->messagesTotalBitsResent / ( float ) s->totalBitsSent,
+            s->messageResends,(unsigned)((s->messagesTotalBitsResent+7)>>3),GetPacketloss(s),
             s->messagesReceived+s->invalidMessagesReceived+s->duplicateMessagesReceived,
             (unsigned)((s->bitsReceived+s->bitsWithBadCRCReceived+7)>>3),
             s->acknowlegementsReceived,s->duplicateAcknowlegementsReceived);
