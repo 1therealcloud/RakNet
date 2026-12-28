@@ -3220,7 +3220,6 @@ bool RakPeer::RunUpdateCycle( void )
 	unsigned numberOfBitsUsed;
 	int bitSize, byteSize;
 	unsigned char *data;
-	int errorCode;
 	int gotData;
 	RakNetTimeNS timeNS;
 	RakNetTime timeMS;
@@ -3232,34 +3231,17 @@ bool RakPeer::RunUpdateCycle( void )
 	do
 	{
 		// Read a packet
-		gotData = SocketLayer::Instance()->RecvFrom( connectionSocket, this, &errorCode );
+		gotData = SocketLayer::Instance()->RecvFrom( connectionSocket, this );
 
 		if ( gotData == SOCKET_ERROR )
 		{
-#ifdef _WIN32
-			if ( errorCode == WSAECONNRESET )
-			{
-				gotData=false;
-			}
-			else
-				if ( errorCode != 0 && endThreads == false )
-				{
 #ifdef _DO_PRINTF
-					printf( "Server RecvFrom critical failure!\n" );
+			printf( "Server RecvFrom critical failure!\n" );
 #endif
-					// Some kind of critical error
-					// Disconnect would wait for this thread to end
-					endThreads = true;
-					return false;
-				}
-
-#else
-			if ( errorCode == -1 )
-			{
-				endThreads = true;
-				return false;
-			}
-#endif
+			// Some kind of critical error
+			// Disconnect would wait for this thread to end
+			endThreads = true;
+			return false;
 		}
 
 		if ( endThreads )

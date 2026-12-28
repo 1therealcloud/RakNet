@@ -64,9 +64,8 @@ public:
 	/// Read data from a socket 
 	/// \param[in] s the socket 
 	/// \param[in] rakPeer The instance of rakPeer containing the recvFrom C callback
-	/// \param[in] errorCode An error code if an error occured .
-	/// \return Returns true if you successfully read data, false on error.
-	int RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode );
+	/// \return 1 if there may be more to read, 0 if there's nothing left, SOCKET_ERROR without a socket
+	int RecvFrom( const SOCKET s, RakPeer *rakPeer );
 	
 	/// Create a socket that only hears itself, to end WaitForData from another thread
 	/// \return The socket, INVALID_SOCKET on failure

@@ -212,7 +212,7 @@ int ProcessQueryPacket(unsigned int binaryAddress, unsigned short port, char *da
 int DecodeDatagram(unsigned char *output, const char *data, int *length);
 #endif
 
-int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
+int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer )
 {
 	int len;
 	char data[ MAXIMUM_MTU_SIZE + 1 ];
@@ -229,7 +229,6 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 
 	if ( s == INVALID_SOCKET )
 	{
-		*errorCode = SOCKET_ERROR;
 		return SOCKET_ERROR;
 	}
 
@@ -238,7 +237,6 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	// Only windows reports an oversized datagram, the others cut it
 	if ( len > MAXIMUM_MTU_SIZE )
 	{
-		*errorCode = 0;
 		return 1;
 	}
 
@@ -257,7 +255,6 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 			unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
 			if ( !DecodeDatagram( datagramBuffer, data, &len ) || len <= 0 )
 			{
-				*errorCode = 0;
 				return 1;
 			}
 
@@ -272,25 +269,13 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	}
 	else
 	{
-		*errorCode = 0;
-
 #ifdef _WIN32
 		// Port unreachable or an oversized datagram, there may be more to read
 		int socketError = WSAGetLastError();
 		if ( socketError == WSAECONNRESET || socketError == WSAEMSGSIZE )
 			return 1;
-#endif
 
-#if defined(_WIN32) && defined(_DEBUG)
-
-		DWORD dwIOError = WSAGetLastError();
-
-		if ( dwIOError == WSAEWOULDBLOCK )
-		{
-			return SOCKET_ERROR;
-		}
-
-		if ( dwIOError != WSAEINTR )
+		if ( socketError != WSAEWOULDBLOCK && socketError != WSAEINTR )
 		{
 			PrintSocketError( "recvfrom" );
 		}
