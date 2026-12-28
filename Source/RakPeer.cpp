@@ -2862,6 +2862,16 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 						temp.Write( ( char* ) rcs->outgoingPassword,  rcs->outgoingPasswordLength );
 					rakPeer->SendImmediate((char*)temp.GetData(), temp.GetNumberOfBitsUsed(), SYSTEM_PRIORITY, RELIABLE, 0, playerId, false, false, time );
 				}
+				else
+				{
+					// No free slots, tell the user
+					packet=AllocPacket(sizeof( char ));
+					packet->data[ 0 ] = ID_CONNECTION_ATTEMPT_FAILED;
+					packet->bitSize = ( sizeof( char ) * 8);
+					packet->playerId = playerId;
+					packet->playerIndex = 65535;
+					rakPeer->AddPacketToProducer(packet);
+				}
 
 				if (rcs==rcsFirst)
 				{
@@ -2937,7 +2947,9 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	}
 	// We didn't check this datagram to see if it came from a connected system or not yet.
 	// Therefore, this datagram must be under 17 bits - otherwise it may be normal network traffic as the min size for a raknet send is 17 bits
-	else if ((unsigned char)(data)[0] == ID_OPEN_CONNECTION_REQUEST && length == sizeof(unsigned char)+sizeof(unsigned short))
+	else if ((unsigned char)(data)[0] == ID_OPEN_CONNECTION_REQUEST && length == sizeof(unsigned char)+sizeof(unsigned short) &&
+		// Otherwise a stranger takes the slot of the connection we want to make
+		rakPeer->GetMaximumIncomingConnections() > 0)
 	{
 #ifdef SAMPSRV
 		// The client must answer with the cookie the server gave it
