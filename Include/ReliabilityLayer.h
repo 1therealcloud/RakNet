@@ -231,12 +231,6 @@ private:
 	// Make it so we don't do resends within a minimum threshold of time
 	void UpdateNextActionTime(void);
 
-	/// Does this packet number represent a packet that was skipped (out of order?)
-	//unsigned int IsReceivedPacketHole(unsigned int input, RakNetTime currentTime) const;
-
-	/// Skip an element in the received packets list
-	//unsigned int MakeReceivedPacketHole(unsigned int input) const;
-
 	/// How many elements are waiting to be resent?
 	unsigned int GetResendListDataSize(void) const;
 
@@ -259,24 +253,16 @@ private:
 	std::deque<InternalPacket*> sendPacketSet[ NUMBER_OF_PRIORITIES ];
 	std::map<SplitPacketIdType, SplitPacketChannel> splitPacketChannelList;
 	MessageNumberType messageNumber;
-	//unsigned int windowSize;
 	RakNetTimeNS lastAckTime;
 	RakNet::BitStream updateBitStream;
 	OrderingIndexType waitingForOrderedPacketWriteIndex[ NUMBER_OF_ORDERED_STREAMS ], waitingForSequencedPacketWriteIndex[ NUMBER_OF_ORDERED_STREAMS ];
-	// Used for flow control (changed to regular TCP sliding window)
-	// unsigned int maximumWindowSize, bytesSentSinceAck;
-	// unsigned int outputWindowFullTime; // under linux if this last variable is on the line above it the delete operator crashes deleting this class!
 
 	// STUFF TO NOT MUTEX HERE (called from non-conflicting threads, or value is not important)
 	OrderingIndexType waitingForOrderedPacketReadIndex[ NUMBER_OF_ORDERED_STREAMS ], waitingForSequencedPacketReadIndex[ NUMBER_OF_ORDERED_STREAMS ];
 	bool deadConnection, cheater;
-	// unsigned int lastPacketSendTime,retransmittedFrames, sentPackets, sentFrames, receivedPacketsCount, bytesSent, bytesReceived,lastPacketReceivedTime;
 	RakNetTime ping;
 	SplitPacketIdType splitPacketId;
 	std::atomic<RakNetTime> timeoutTime; // How long to wait in MS before timing someone out
-	//int MAX_AVERAGE_PACKETS_PER_SECOND; // Name says it all
-//	int RECEIVED_PACKET_LOG_LENGTH, requestedReceivedPacketLogLength; // How big the receivedPackets array is
-//	unsigned int *receivedPackets;
 	unsigned int blockWindowIncreaseUntilTime;
 	RakNetStatisticsStruct statistics, statisticsSnapshot;
 	SimpleMutex statisticsSnapshotMutex;

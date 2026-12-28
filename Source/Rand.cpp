@@ -56,8 +56,6 @@
 // GCC at -O3 optimization so try your options and see what's best for you
 //
 
-//typedef unsigned int uint32;
-
 #define N        (624)       // length of state vector
 #define M        (397)       // a period parameter
 #define K        (0x9908B0DFU)      // a magic constant
@@ -199,32 +197,9 @@ unsigned int randomMT( void )
 	y ^= ( y << 15 ) & 0xEFC60000U;
 
 	return ( y ^ ( y >> 18 ) );
-
-	// This change made so the value returned is in the same range as what rand() returns
-	// return(y ^ (y >> 18)) % 32767;
 }
 
 float frandomMT( void )
 {
 	return ( float ) ( ( double ) randomMT() / 4294967296.0 );
 }
-
-/*
-int main(void)
-{
-int j;
-
-// you can seed with any uint32, but the best are odds in 0..(2^32 - 1)
-
-seedMT(4357U);
-
-// print the first 2,002 random numbers seven to a line as an example
-
-for(j=0; j<2002; j++)
-printf(" %10lu%s", (unsigned int) randomMT(), (j%7)==6 ? "\n" : "");
-
-return(EXIT_SUCCESS);
-}
-
-*/
-

@@ -143,10 +143,6 @@ struct RPCParameters
 	/// Which instance of RakPeer (or a derived RakServer or RakClient) got this call
 	RakPeerInterface *recipient;
 
-	// TODO - RakNet 3.0. Be consistent and have user put ID_TIMESTAMP, rather than do this
-	// Bug: hasTimestamp was unused.
-	// bool hasTimestamp;
-
 	/// You can return values from RPC calls by writing them to this BitStream.
 	/// This is only sent back if the RPC call originally passed a BitStream to receive the reply.
 	/// If you do so and your send is reliable, it will block until you get a reply or you get disconnected from the system you are sending to, whichever is first.
@@ -209,9 +205,6 @@ const int PING_TIMES_ARRAY_SIZE = 5;
 /// Register a C function as a Remote procedure.
 /// \param[in] networkObject Your instance of RakPeer, RakServer, or RakClient
 /// \param[in] functionName The name of the C function to call
-/// \attention 12/01/05 REGISTER_AS_REMOTE_PROCEDURE_CALL renamed to REGISTER_STATIC_RPC.  Delete the old name sometime in the future
-//#pragma deprecated(REGISTER_AS_REMOTE_PROCEDURE_CALL)
-//#define REGISTER_AS_REMOTE_PROCEDURE_CALL(networkObject, functionName) REGISTER_STATIC_RPC(networkObject, functionName)
 #define REGISTER_STATIC_RPC(networkObject, functionName) (networkObject)->RegisterAsRemoteProcedureCall((#functionName),(functionName))
 
 /// \def CLASS_MEMBER_ID
@@ -241,9 +234,6 @@ const int PING_TIMES_ARRAY_SIZE = 5;
 /// RPC member Functions MUST be marked __cdecl!  See the ObjectMemberRPC example.
 /// \param[in] networkObject The object that manages the function
 /// \param[in] functionName The function name
-// 12/01/05 UNREGISTER_AS_REMOTE_PROCEDURE_CALL Renamed to UNREGISTER_STATIC_RPC.  Delete the old name sometime in the future
-//#pragma deprecated(UNREGISTER_AS_REMOTE_PROCEDURE_CALL)
-//#define UNREGISTER_AS_REMOTE_PROCEDURE_CALL(networkObject,functionName) UNREGISTER_STATIC_RPC(networkObject,functionName)
 #define UNREGISTER_STATIC_RPC(networkObject,functionName) (networkObject)->UnregisterAsRemoteProcedureCall((#functionName))
 
 /// \def UNREGISTER_CLASS_INST_RPC

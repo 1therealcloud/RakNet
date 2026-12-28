@@ -62,9 +62,7 @@ namespace DataStructures
 		int before=in->GetWriteOffset();
 		in->WriteCompressed(countWritten);
 		bitsWritten+=in->GetWriteOffset()-before;
-	//	printf("%i ", in->GetNumberOfBitsUsed());
 		in->Write(&tempBS, tempBS.GetNumberOfBitsUsed());
-	//	printf("%i %i \n", tempBS.GetNumberOfBitsUsed(),in->GetNumberOfBitsUsed());
 
 		if (clearSerialized)
 			ranges.erase(ranges.begin(), ranges.begin()+countWritten);

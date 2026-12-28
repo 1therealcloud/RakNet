@@ -176,22 +176,6 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 
 	// TODO - I need someone on dialup to test this with :(
 	// Path MTU Detection
-	/*
-	if ( setsockopt( listenSocket, IPPROTO_IP, IP_DONTFRAGMENT, ( char * ) & sock_opt, sizeof ( sock_opt ) ) == -1 )
-	{
-#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "setsockopt(IP_DONTFRAGMENT) failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
-	}
-	*/
 
 	//Set non-blocking
 #ifdef _WIN32
@@ -274,7 +258,6 @@ const char* SocketLayer::DomainNameToIP( const char *domainName )
 
 	if ( phe == 0 || phe->h_addr_list[ 0 ] == 0 )
 	{
-		//cerr << "Yow! Bad host lookup." << endl;
 		return 0;
 	}
 
@@ -315,16 +298,10 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 
 	len = recvfrom( s, data, MAXIMUM_MTU_SIZE, 0, ( sockaddr* ) & sa, ( socklen_t* ) & len2 );
 
-	// if (len>0)
-	//  printf("Got packet on port %i\n",ntohs(sa.sin_port));
-
 	if ( len != SOCKET_ERROR )
 	{
 		unsigned short portnum;
 		portnum = ntohs( sa.sin_port );
-		//strcpy(ip, inet_ntoa(sa.sin_addr));
-		//if (strcmp(ip, "0.0.0.0")==0)
-		// strcpy(ip, "127.0.0.1");
 		// for samp compatibility: an empty datagram is skipped, not an error
 		if ( len > 0 )
 		{
@@ -371,13 +348,11 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 		if ( dwIOError == WSAECONNRESET )
 		{
 #if defined(_DEBUG)
-//			printf( "A previous send operation resulted in an ICMP Port Unreachable message.\n" );
 #endif
 
 
 			unsigned short portnum=0;
 			ProcessPortUnreachable(sa.sin_addr.s_addr, portnum, rakPeer);
-			// *errorCode = dwIOError;
 			return SOCKET_ERROR;
 		}
 		else
@@ -546,7 +521,6 @@ void SocketLayer::GetMyIP( char ipList[ 10 ][ 16 ] )
 		struct in_addr addr;
 
 		memcpy( &addr, phe->h_addr_list[ i ], sizeof( struct in_addr ) );
-		//cout << "Address " << i << ": " << inet_ntoa(addr) << endl;
 		strcpy( ipList[ i ], inet_ntoa( addr ) );
 	}
 }

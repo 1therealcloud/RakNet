@@ -24,8 +24,6 @@
 #include "RakServerInterface.h"
 #include "Export.h"
 
-// #pragma deprecated(RakServer)
-
 /// This is a user-interface class to act as a game server.  All it does is implement some functionality on top of RakPeer.
 /// See the individual functions for what the class can do.
 /// \brief Defines the functions used by a game server

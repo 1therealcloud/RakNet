@@ -52,8 +52,6 @@ void InternalPacketPool::ReleasePointer( InternalPacket *p )
 #ifdef _DEBUG
 	p->data=0;
 #endif
-	//poolMutex.Lock();
 	pool.push_back( p );
-	//poolMutex.Unlock();
 }
 

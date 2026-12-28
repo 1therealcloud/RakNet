@@ -28,14 +28,6 @@
 #endif
 
 // Was included for memset which now comes from string.h instead
-/*
-#if defined ( __APPLE__ ) || defined ( __APPLE_CC__ )
-	#include <malloc/malloc.h>
-#else
-	#include <malloc.h>
-#endif
-
-	*/
 
 // MSWin uses _copysign, others use copysign...
 #ifndef _WIN32
@@ -51,16 +43,12 @@ using namespace RakNet;
 BitStream::BitStream()
 {
 	numberOfBitsUsed = 0;
-	//numberOfBitsAllocated = 32 * 8;
 	numberOfBitsAllocated = BITSTREAM_STACK_ALLOCATION_SIZE * 8;
 	readOffset = 0;
-	//data = ( unsigned char* ) malloc( 32 );
 	data = ( unsigned char* ) stackData;
 	
 #ifdef _DEBUG	
-//	assert( data );
 #endif
-	//memset(data, 0, 32);
 	copyData = true;
 }
 
@@ -81,7 +69,6 @@ BitStream::BitStream( int initialBytesToAllocate )
 #ifdef _DEBUG
 	assert( data );
 #endif
-	// memset(data, 0, initialBytesToAllocate);
 	copyData = true;
 }
 
@@ -176,19 +163,12 @@ void BitStream::Reset( void )
 	
 	if ( numberOfBitsUsed > 0 )
 	{
-		//  memset(data, 0, BITS_TO_BYTES(numberOfBitsUsed));
 	}
 	
 	// Don't free memory here for speed efficiency
-	//free(data);  // Use realloc and free so we are more efficient than delete and new for resizing
 	numberOfBitsUsed = 0;
 	
-	//numberOfBitsAllocated=8;
 	readOffset = 0;
-	
-	//data=(unsigned char*)malloc(1);
-	// if (numberOfBitsAllocated>0)
-	//  memset(data, 0, BITS_TO_BYTES(numberOfBitsAllocated));
 }
 
 // Write an array or casted stream
@@ -431,7 +411,6 @@ void BitStream::WriteBits( const unsigned char *input, int numberOfBitsToWrite, 
 		
 		offset++;
 	}
-	// } while(numberOfBitsToWrite>0);
 }
 
 // Set the stream to some initial data.  For internal use
@@ -475,7 +454,6 @@ void BitStream::WriteCompressed( const unsigned char* input,
 			Write( b );
 			
 			WriteBits( input, ( currentByte + 1 ) << 3, true );
-			//  currentByte--;
 			
 			
 			return ;
@@ -549,8 +527,6 @@ bool BitStream::ReadBits( unsigned char* output, int numberOfBitsToRead, const b
 		
 	}
 	
-	//} while(numberOfBitsToRead>0);
-	
 	return true;
 }
 
@@ -604,7 +580,6 @@ bool BitStream::ReadCompressed( unsigned char* output,
 	
 	// All but the first bytes are byteMatch.  If the upper half of the last byte is a 0 (positive) or 16 (negative) then what we read will be a 1 and the remaining 4 bits.
 	// Otherwise we read a 0 and the 8 bytes
-	//assert(readOffset+1 <=numberOfBitsUsed); // If this assert is hit the stream wasn't long enough to read from
 	if (GetNumberOfUnreadBits() == 0)
 		return false;
 		
@@ -648,7 +623,6 @@ void BitStream::AddBitsAndReallocate( const int numberOfBitsToWrite )
 
 		// Less memory efficient but saves on news and deletes
 		newNumberOfBitsAllocated = ( numberOfBitsToWrite + numberOfBitsUsed ) * 2;
-//		int newByteOffset = BITS_TO_BYTES( numberOfBitsAllocated );
 		// Use realloc and free so we are more efficient than delete and new for resizing
 		int amountToAllocate = BITS_TO_BYTES( newNumberOfBitsAllocated );
 		if (data==(unsigned char*)stackData)
@@ -669,7 +643,6 @@ void BitStream::AddBitsAndReallocate( const int numberOfBitsToWrite )
 #ifdef _DEBUG
 		assert( data ); // Make sure realloc succeeded
 #endif
-		//  memset(data+newByteOffset, 0,  ((newNumberOfBitsAllocated-1)>>3) - ((numberOfBitsAllocated-1)>>3)); // Set the new data block to 0
 	}
 	
 	if ( newNumberOfBitsAllocated > numberOfBitsAllocated )
@@ -739,49 +712,6 @@ void BitStream::SetWriteOffset( const int offset )
 	numberOfBitsUsed = offset;
 }
 
-/*
-int BitStream::GetWriteOffset( void ) const
-{
-	return numberOfBitsUsed;
-}
-
-// Returns the length in bits of the stream
-int BitStream::GetNumberOfBitsUsed( void ) const
-{
-	return GetWriteOffset();
-}
-
-// Returns the length in bytes of the stream
-int BitStream::GetNumberOfBytesUsed( void ) const
-{
-	return BITS_TO_BYTES( numberOfBitsUsed );
-}
-
-// Returns the number of bits into the stream that we have read
-int BitStream::GetReadOffset( void ) const
-{
-	return readOffset;
-}
-
-
-// Sets the read bit index
-void BitStream::SetReadOffset( int newReadOffset )
-{
-	readOffset=newReadOffset;
-}
-
-// Returns the number of bits left in the stream that haven't been read
-int BitStream::GetNumberOfUnreadBits( void ) const
-{
-	return readOffset >= 0 && readOffset < numberOfBitsUsed ? numberOfBitsUsed - readOffset : 0;
-}
-// Exposes the internal data
-unsigned char* BitStream::GetData( void ) const
-{
-	return data;
-}
-
-*/
 // If we used the constructor version with copy data off, this makes sure it is set to on and the data pointed to is copied.
 void BitStream::AssertCopyData( void )
 {

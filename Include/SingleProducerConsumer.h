@@ -163,8 +163,6 @@ namespace DataStructures
 	template <class SingleProducerConsumerType>
 		void SingleProducerConsumer<SingleProducerConsumerType>::WriteUnlock( void )
 	{
-		//	DataPlusPtr *dataContainer = (DataPlusPtr *)structure;
-
 #ifdef _DEBUG
 		assert(writePointer.load()->next!=readPointer.load());
 		assert(writePointer.load()!=writeAheadPointer);
@@ -268,83 +266,3 @@ namespace DataStructures
 }
 
 #endif
-
-/*
-#include "SingleProducerConsumer.h"
-#include <process.h>
-#include <assert.h>
-#include <stdio.h>
-#include <windows.h>
-#include <math.h>
-#include <stdlib.h>
-
-#define READ_COUNT_ITERATIONS 10000000
-
-DataStructures::SingleProducerConsumer<unsigned long> spc;
-unsigned long readCount;
-
-unsigned __stdcall ProducerThread( LPVOID arguments )
-{
-unsigned long producerCount;
-unsigned long *writeBlock;
-producerCount=0;
-while (readCount < READ_COUNT_ITERATIONS)
-{
-writeBlock=spc.WriteLock();
-*writeBlock=producerCount;
-spc.WriteUnlock();
-producerCount++;
-if ((producerCount%1000000)==0)
-{
-printf("WriteCount: %i. BufferSize=%i\n", producerCount, spc.Size());
-}
-}
-printf("PRODUCER THREAD ENDED!\n");
-return 0;
-}
-
-unsigned __stdcall ConsumerThread( LPVOID arguments )
-{
-unsigned long *readBlock;
-while (readCount < READ_COUNT_ITERATIONS)
-{
-if ((readBlock=spc.ReadLock())!=0)
-{
-if (*readBlock!=readCount)
-{
-printf("Test failed! Expected %i got %i!\n", readCount, *readBlock);
-readCount = READ_COUNT_ITERATIONS;
-assert(0);
-}
-spc.ReadUnlock();
-readCount++;
-if ((readCount%1000000)==0)
-{
-printf("ReadCount:  %i. BufferSize=%i\n", readCount, spc.Size());
-}
-}
-}
-printf("CONSUMER THREAD ENDED!\n");
-return 0;
-}
-
-void main(void)
-{
-readCount=0;
-unsigned threadId1 = 0;
-unsigned threadId2 = 0;
-HANDLE thread1Handle, thread2Handle;
-unsigned long startTime = timeGetTime();
-
-thread1Handle=(HANDLE)_beginthreadex( NULL, 0, ProducerThread, 0, 0, &threadId1 );
-thread2Handle=(HANDLE)_beginthreadex( NULL, 0, ConsumerThread, 0, 0, &threadId1 );
-
-while (readCount < READ_COUNT_ITERATIONS)
-{
-Sleep(0);
-}
-char str[256];
-printf("Elapsed time = %i milliseconds. Press Enter to continue\n", timeGetTime() - startTime);
-gets(str);
-}
-*/

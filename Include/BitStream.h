@@ -1193,7 +1193,6 @@ namespace RakNet
 		{
 			Write(false);
 			WriteCompressed((float)y);
-			//Write((unsigned short)((y+1.0f)*32767.5f));
 		}
 		if (z==0.0)
 			Write(true);
@@ -1201,7 +1200,6 @@ namespace RakNet
 		{
 			Write(false);
 			WriteCompressed((float)z);
-			//Write((unsigned short)((z+1.0f)*32767.5f));
 		}
 	}
 
@@ -1215,9 +1213,6 @@ namespace RakNet
 			WriteCompressed((float)(x/magnitude));
 			WriteCompressed((float)(y/magnitude));
 			WriteCompressed((float)(z/magnitude));
-			//	Write((unsigned short)((x/magnitude+1.0f)*32767.5f));
-			//	Write((unsigned short)((y/magnitude+1.0f)*32767.5f));
-			//	Write((unsigned short)((z/magnitude+1.0f)*32767.5f));
 		}
 	}
 
@@ -1278,7 +1273,6 @@ namespace RakNet
 	template <class templateType> // templateType for this function must be a float or double
 		bool BitStream::ReadNormVector( templateType &x, templateType &y, templateType &z )
 	{
-		//	unsigned short sy, sz;
 		bool yZero, zZero;
 		bool xNeg;
 		float cy,cz;
@@ -1293,8 +1287,6 @@ namespace RakNet
 			// for samp compatibility
 			ReadCompressed(cy);
 			y=cy;
-			//Read(sy);
-			//y=((float)sy / 32767.5f - 1.0f);
 		}
 
 		if (!Read(zZero))
@@ -1304,10 +1296,6 @@ namespace RakNet
 			z=0.0;
 		else
 		{
-			//	if (!Read(sz))
-			//		return false;
-
-			//	z=((float)sz / 32767.5f - 1.0f);
 			if (!ReadCompressed(cz))
 				return false;
 			z=cz;
@@ -1323,18 +1311,10 @@ namespace RakNet
 		bool BitStream::ReadVector( templateType &x, templateType &y, templateType &z )
 	{
 		float magnitude;
-		//unsigned short sx,sy,sz;
 		if (!Read(magnitude))
 			return false;
 		if (magnitude>0.00001f)
 		{
-			//	Read(sx);
-			//	Read(sy);
-			//	if (!Read(sz))
-			//		return false;
-			//	x=((float)sx / 32767.5f - 1.0f) * magnitude;
-			//	y=((float)sy / 32767.5f - 1.0f) * magnitude;
-			//	z=((float)sz / 32767.5f - 1.0f) * magnitude;
 			float cx,cy,cz;
 			ReadCompressed(cx);
 			ReadCompressed(cy);

@@ -119,10 +119,6 @@ Packet* RakClient::Receive( void )
 		
 		if ( packet->data[ 0 ] == ID_CONNECTION_REQUEST_ACCEPTED )
 		{
-//			ConnectionAcceptStruct cas;
-//			cas.Deserialize(bitStream);
-		//	unsigned short remotePort;
-		//	PlayerID externalID;
 			PlayerIndex playerIndex;
 
 			RakNet::BitStream inBitStream(packet->data, packet->length, false);

@@ -23,8 +23,6 @@
 #include "RakPeer.h"
 #include "RakClientInterface.h" 
 
-// #pragma deprecated(RakClient)
-
 /// This is a user-interface class to act as a game client.  All it does is implement some functionality on top of RakPeer.
 /// See the individual functions for what the class can do.
 /// \brief Defines the functions used by a game client

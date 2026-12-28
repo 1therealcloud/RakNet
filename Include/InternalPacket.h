@@ -42,15 +42,10 @@ typedef unsigned short MessageNumberType;
 /// Holds a user message, and related information
 struct InternalPacket
 {
-	///True if this is an acknowledgment packet
-	//bool isAcknowledgement;
-	
 	///A unique numerical identifier given to this user message
 	MessageNumberType messageNumber;
 	/// Used only for tracking packetloss and windowing internally, this is the aggreggate packet number that a message was last sent in
 	unsigned packetNumber;
-	/// Was this packet number used this update to track windowing drops or increases?  Each packet number is only used once per update.
-//	bool allowWindowUpdate;
 	///The priority level of this packet
 	PacketPriority priority;
 	///What type of reliability algorithm to use with this packet

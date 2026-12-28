@@ -532,12 +532,10 @@ public:
 protected:
 
 #ifdef _WIN32
-	// friend unsigned __stdcall RecvFromNetworkLoop(LPVOID arguments);
 	friend void __stdcall ProcessPortUnreachable( const unsigned int binaryAddress, const unsigned short port, RakPeer *rakPeer );
 	friend void __stdcall ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
 	friend unsigned __stdcall UpdateNetworkLoop( LPVOID arguments );
 #else
-	// friend void*  RecvFromNetworkLoop( void*  arguments );
 	friend void ProcessPortUnreachable( const unsigned int binaryAddress, const unsigned short port, RakPeer *rakPeer );
 	friend void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
 	friend void* UpdateNetworkLoop( void* arguments );
@@ -548,7 +546,6 @@ protected:
 
 	int GetIndexFromPlayerID( const PlayerID playerId, bool calledFromNetworkThread );
 
-	//void RemoveFromRequestedConnectionsList( const PlayerID playerId );
 	bool SendConnectionRequest( const char* host, unsigned short remotePort, char* passwordData, int passwordDataLength );
 	///Get the reliability layer associated with a playerID.  
 	/// \param[in] playerID The player identifier 
@@ -572,7 +569,6 @@ protected:
 	///Get the most probably accurate clock differential for a certain player
 	RakNetTime GetBestClockDifferential( const PlayerID playerId ) const;
 
-	//void PushPortRefused( const PlayerID target );
 	///Handles an RPC packet.  This is sending an RPC request
 	/// \param[in] data A packet returned from Receive with the ID ID_RPC
 	/// \param[in] length The size of the packet data 
@@ -594,9 +590,6 @@ protected:
 	std::atomic<bool> occasionalPing;  /// Do we occasionally ping the other systems?*/
 	///Store the maximum number of peers allowed to connect
 	unsigned short maximumNumberOfPeers;
-	//05/02/06 Just using maximumNumberOfPeers instead
-	///Store the maximum number of peers able to connect, including reserved connection slots for pings, etc.
-	//unsigned short remoteSystemListSize;
 	///Store the maximum incoming connection allowed 
 	std::atomic<unsigned short> maximumIncomingConnections;
 	///localStaticData necessary because we may not have a RemoteSystemStruct representing ourselves in the list
@@ -650,8 +643,6 @@ protected:
 	///Data that both the client and the server needs
 
 	unsigned int bytesSentPerSecond, bytesReceivedPerSecond;
-	// bool isSocketLayerBlocking;
-	// bool continualPing,isRecvfromThreadActive,isMainLoopThreadActive, endThreads, isSocketLayerBlocking;
 	unsigned int validationInteger;
 #ifdef _WIN32
 	HANDLE
@@ -659,8 +650,7 @@ protected:
 	pthread_t
 #endif
 		processPacketsThreadHandle, recvfromThreadHandle;
-	SimpleMutex incomingQueueMutex, banListMutex; //,synchronizedMemoryQueueMutex, automaticVariableSynchronizationMutex;
-	// BitStream enumerationData;
+	SimpleMutex incomingQueueMutex, banListMutex;
 
 	/// @brief Automatic Variable Synchronization Mechanism
 	/// automatic variable synchronization takes a primary and secondary identifier
@@ -701,10 +691,7 @@ protected:
 	unsigned int frequencyTable[ 256 ];
 	HuffmanEncodingTree *inputTree, *outputTree;
 	unsigned int rawBytesSent, rawBytesReceived, compressedBytesSent, compressedBytesReceived;
-	// void DecompressInput(RakNet::BitStream *bitStream);
-	// void UpdateOutgoingFrequencyTable(RakNet::BitStream * bitStream);
 	bool RunUpdateCycle( void );
-	// void RunMutexedUpdateCycle(void);
 
 	struct BufferedCommandStruct
 	{
@@ -721,8 +708,6 @@ protected:
 		enum {BCS_SEND, BCS_CLOSE_CONNECTION, /*BCS_RPC, BCS_RPC_SHIFT,*/ BCS_DO_NOTHING} command;
 	};
 
-	// Single producer single consumer queue using a linked list
-	//BufferedCommandStruct* bufferedCommandReadIndex, bufferedCommandWriteIndex;
 	DataStructures::SingleProducerConsumer<BufferedCommandStruct> bufferedCommands;
 
 	bool AllowIncomingConnections(void) const;
@@ -736,12 +721,10 @@ protected:
 	void CloseConnectionInternal( const PlayerID target, bool sendDisconnectionNotification, bool performImmediate, unsigned char orderingChannel );
 	void SendBuffered( const char *data, int numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, RemoteSystemStruct::ConnectMode connectionMode );
 	bool SendImmediate( char *data, int numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool useCallerDataAllocation, RakNetTimeNS currentTime );
-	//bool HandleBufferedRPC(BufferedCommandStruct *bcs, RakNetTime time);
 	void ClearBufferedCommands(void);
 	void ClearRequestedConnectionList(void);
 	void AddPacketToProducer(Packet *p);
 
-	//DataStructures::AVLBalancedBinarySearchTree<RPCNode> rpcTree;
 	RPCMap rpcMap; // Can't use StrPtrHash because runtime insertions will screw up the indices
 	int MTUSize;
 	bool trackFrequencyTable;
@@ -770,8 +753,6 @@ protected:
 #endif
 
     
-	///How long it has been since things were updated by a call to receiveUpdate thread uses this to determine how long to sleep for
-	//unsigned int lastUserUpdateCycle;
 	/// True to allow connection accepted packets from anyone.  False to only allow these packets from servers we requested a connection to.
 	bool allowConnectionResponseIPMigration;
 
