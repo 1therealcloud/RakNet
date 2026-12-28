@@ -27,10 +27,10 @@ static const unsigned char datagramEncryptionTable[256] =
 	0x78, 0xDF, 0xD0, 0x57, 0x5D, 0x84, 0x41, 0x7E, 0xCE, 0xF7, 0x32, 0xC3, 0xD5, 0x20, 0x0B, 0xA7
 };
 
-unsigned short datagramPortKey;
+static unsigned short datagramPortKey;
 
 // 0x0001f0f0
-unsigned char DatagramChecksum(const unsigned char *data, int length)
+static unsigned char DatagramChecksum(const unsigned char *data, int length)
 {
 	unsigned char checksum = 0;
 	for (int i = 0; i != length; i++)
@@ -40,7 +40,7 @@ unsigned char DatagramChecksum(const unsigned char *data, int length)
 
 // 0x0001f120
 // Even bytes are XORed with evenKey, odd ones with oddKey.
-void DatagramTransform(unsigned char evenKey, unsigned char oddKey, unsigned char *data, int length)
+static void DatagramTransform(unsigned char evenKey, unsigned char oddKey, unsigned char *data, int length)
 {
 	int odd = 0;
 	for (int i = 0; i != length; i++)
