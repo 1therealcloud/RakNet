@@ -121,14 +121,12 @@ RakPeer::RakPeer()
 	maximumIncomingConnections = 0;
 	maximumNumberOfPeers = 0;
 	remoteSystemList = 0;
-	bytesSentPerSecond = bytesReceivedPerSecond = 0;
 	endThreads = true;
 	isMainLoopThreadActive = false;
 	occasionalPing = false;
 	connectionSocket = INVALID_SOCKET;
 	myPlayerId = UNASSIGNED_PLAYER_ID;
 	allowConnectionResponseIPMigration = false;
-	blockOnRPCReply=false;
 	incomingPasswordLength=0;
 	splitMessageProgressInterval=0;
 	unreliableTimeout=0;
@@ -227,7 +225,6 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 		// Reset the statistical data
 		rawBytesSent = rawBytesReceived = compressedBytesSent = compressedBytesReceived = 0;
 
-		updateCycleIsRunning = false;
 		endThreads = false;
 		// Create the threads
 		threadSleepTimer = _threadSleepTimer;
@@ -537,8 +534,6 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	rakPeerMutexes[packetPool_Mutex].unlock();
 #endif
 
-	blockOnRPCReply=false;
-
 	if ( connectionSocket != INVALID_SOCKET )
 	{
 		closesocket( connectionSocket );
@@ -546,7 +541,6 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	}
 
 	ClearBufferedCommands();
-	bytesSentPerSecond = bytesReceivedPerSecond = 0;
 
 	ClearRequestedConnectionList();
 
@@ -776,7 +770,6 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 		}
 		if ( (unsigned char) packet->data[ 0 ] == ID_RPC_REPLY )
 		{
-			HandleRPCReplyPacket( ( char* ) packet->data, packet->length, packet->playerId );
 			DeallocatePacket( packet );
 			packet=0; // Will do the loop again and get another packet
 		}
@@ -2543,30 +2536,6 @@ bool RakPeer::HandleAuthKeyPacket(const char *data, int length, PlayerID playerI
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-/**
-* Handles an RPC reply packet.  This is data returned from an RPC call
-*
-* \param data A packet returned from Receive with the ID ID_RPC
-* \param length The size of the packet data
-* \param playerId The sender of the packet
-*
-* \return true on success, false on a bad packet or an unregistered function
-*/
-// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void RakPeer::HandleRPCReplyPacket( const char *data, int length, PlayerID playerId )
-{
-	if (blockOnRPCReply)
-	{
-		if ((playerId==replyFromTargetPlayer && replyFromTargetBroadcast==false) ||
-			(playerId!=replyFromTargetPlayer && replyFromTargetBroadcast==true))
-		{
-			replyFromTargetBS->Write(data+1, length-1);
-			blockOnRPCReply=false;
-		}
-	}
-}
-
-// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::AllowIncomingConnections(void) const
 {
 	return GetNumberOfRemoteInitiatedConnections() < GetMaximumIncomingConnections();
@@ -2675,24 +2644,6 @@ void RakPeer::CloseConnectionInternal( const PlayerID target, bool sendDisconnec
 #endif
 		}
 	}
-}
-// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-bool RakPeer::ValidSendTarget(PlayerID playerId, bool broadcast)
-{
-	unsigned remoteSystemIndex;
-
-	// remoteSystemList in user thread.  This is slow so only do it in debug
-	for ( remoteSystemIndex = 0; remoteSystemIndex < maximumNumberOfPeers; remoteSystemIndex++ )
-	{
-		if ( remoteSystemList[ remoteSystemIndex ].isActive &&
-			remoteSystemList[ remoteSystemIndex ].connectMode==RakPeer::RemoteSystemStruct::CONNECTED && // Not fully connected players are not valid user-send targets because the reliability layer wasn't reset yet
-			( ( broadcast == false && remoteSystemList[ remoteSystemIndex ].playerId == playerId ) ||
-			( broadcast == true && remoteSystemList[ remoteSystemIndex ].playerId != playerId ) )
-			)
-			return true;
-	}
-
-	return false;
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::SendBuffered( const char *data, int numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, RemoteSystemStruct::ConnectMode connectionMode )
@@ -3478,18 +3429,6 @@ bool RakPeer::RunUpdateCycle( void )
 				printf("Connection dropped for player %i:%i\n", playerId.binaryAddress, playerId.port);
 #endif
 				CloseConnectionInternal( playerId, false, true, 0 );
-				continue;
-			}
-
-			// Did the reliability layer detect a modified packet?
-			if ( remoteSystem->reliabilityLayer.IsCheater() )
-			{
-				packet=AllocPacket(sizeof(char));
-				packet->bitSize=8;
-				packet->data[ 0 ] = (unsigned char) ID_MODIFIED_PACKET;
-				packet->playerId = playerId;
-				packet->playerIndex = ( PlayerIndex ) remoteSystemIndex;
-				AddPacketToProducer(packet);
 				continue;
 			}
 

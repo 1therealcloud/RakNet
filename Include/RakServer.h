@@ -422,8 +422,8 @@ public:
 private:
 	std::mt19937 randomGenerator;
 	unsigned int seed, nextSeed;
-	RakNetTime broadcastPingsTime, nextSeedUpdate;
-	bool synchronizedRandomInteger, relayStaticClientData;
+	RakNetTime nextSeedUpdate;
+	bool synchronizedRandomInteger;
 };
 
 #endif

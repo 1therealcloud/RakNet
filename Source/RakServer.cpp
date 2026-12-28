@@ -27,8 +27,6 @@ RakServer::RakServer()
 {
 	nextSeedUpdate = 0;
 	synchronizedRandomInteger = false;
-	relayStaticClientData = false;
-	broadcastPingsTime = 0;
 }
 
 RakServer::~RakServer()
@@ -329,9 +327,9 @@ void RakServer::SetStaticServerData( const char *data, const int length )
 	RakPeer::SetRemoteStaticData( myPlayerId, data, length );
 }
 
+// Does nothing, only keeps the slot in the virtual table
 void RakServer::SetRelayStaticClientData( bool b )
 {
-	relayStaticClientData = b;
 }
 
 void RakServer::SendStaticServerDataToClient( const PlayerID playerId )

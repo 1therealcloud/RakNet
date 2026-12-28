@@ -151,7 +151,7 @@ void ReliabilityLayer::InitializeVariables( void )
 	lastUpdateTime= RakNet::GetTimeNS();
 	currentBandwidth=STARTING_SEND_BPS;
 
-	deadConnection = cheater = false;
+	deadConnection = false;
 	lastAckTime = 0;
 
 	lowBandwidth=STARTING_SEND_BPS;
@@ -710,11 +710,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 	CONTINUE_SOCKET_DATA_PARSE_LOOP:
 		// Parse the bitstream to create an internal packet
 		internalPacket = CreateInternalPacketFromBitStream( &socketData, time );
-	}
-
-	if (hasAcks)
-	{
-		UpdateWindowFromAck(time);
 	}
 
 	// Counted here rather than in GetStatistics, which the user thread calls while this thread frees split channels
@@ -1350,32 +1345,6 @@ void ReliabilityLayer::SetSplitMessageProgressInterval(int interval)
 void ReliabilityLayer::SetUnreliableTimeout(RakNetTime timeoutMS)
 {
 	unreliableTimeout=(RakNetTimeNS)timeoutMS*(RakNetTimeNS)1000;
-}
-
-//-------------------------------------------------------------------------------------------------------
-// This will return true if we should not send at this time
-//-------------------------------------------------------------------------------------------------------
-bool ReliabilityLayer::IsSendThrottled( int MTUSize )
-{
-	return false;
-
-	// Disabling this, because it can get stuck here forever
-}
-
-//-------------------------------------------------------------------------------------------------------
-// We lost a packet
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::UpdateWindowFromPacketloss( RakNetTimeNS time )
-{
-
-}
-
-//-------------------------------------------------------------------------------------------------------
-// Increase the window size
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::UpdateWindowFromAck( RakNetTimeNS time )
-{
-
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -2029,27 +1998,11 @@ void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacke
 }
 
 //-------------------------------------------------------------------------------------------------------
-// If Read returns -1 and this returns true then a modified packet was detected
-//-------------------------------------------------------------------------------------------------------
-bool ReliabilityLayer::IsCheater( void ) const
-{
-	return cheater;
-}
-
-//-------------------------------------------------------------------------------------------------------
 //  Were you ever unable to deliver a packet despite retries?
 //-------------------------------------------------------------------------------------------------------
 bool ReliabilityLayer::IsDeadConnection( void ) const
 {
 	return deadConnection;
-}
-
-//-------------------------------------------------------------------------------------------------------
-//  Causes IsDeadConnection to return true
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::KillConnection( void )
-{
-	deadConnection=true;
 }
 
 //-------------------------------------------------------------------------------------------------------

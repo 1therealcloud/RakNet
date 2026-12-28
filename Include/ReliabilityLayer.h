@@ -104,16 +104,9 @@ public:
 	/// \param[in] messageHandlerList A list of registered plugins
 	void Update(  SOCKET s, PlayerID playerId, int MTUSize, RakNetTimeNS time, std::vector<PluginInterface*> &messageHandlerList );
 
-	/// If Read returns -1 and this returns true then a modified packetwas detected
-	/// \return true when a modified packet is detected
-	bool IsCheater( void ) const;
-
 	/// Were you ever unable to deliver a packet despite retries?
 	/// \return true means the connection has been lost.  Otherwise not.
 	bool IsDeadConnection( void ) const;
-
-	/// Causes IsDeadConnection to return true
-	void KillConnection(void);
 
 	/// Sets the ping, which is used by the reliability layer to determine how long to wait for resends.  Mostly for flow control.
 	/// \param[in] The ping time.
@@ -170,15 +163,6 @@ private:
 	/// Acknowledge receipt of the packet with the specified messageNumber
 	void SendAcknowledgementPacket( const MessageNumberType messageNumber, RakNetTimeNS time );
 
-	/// This will return true if we should not send at this time
-	bool IsSendThrottled( int MTUSize );
-
-	/// We lost a packet
-	void UpdateWindowFromPacketloss( RakNetTimeNS time );
-
-	/// Increase the window size
-	void UpdateWindowFromAck( RakNetTimeNS time );
-
 	/// Parse an internalPacket and figure out how many header bits would be written.  Returns that number
 	int GetBitStreamHeaderLength( const InternalPacket *const internalPacket );
 
@@ -222,9 +206,6 @@ private:
 	// Initialize the variables
 	void InitializeVariables( void );
 
-	/// Given the current time, is this time so old that we should consider it a timeout?
-	bool IsExpiredTime(unsigned int input, RakNetTimeNS currentTime) const;
-
 	// Make it so we don't do resends within a minimum threshold of time
 	void UpdateNextActionTime(void);
 
@@ -233,8 +214,6 @@ private:
 
 	/// Update all memory which is not threadsafe
 	void UpdateThreadedMemory(void);
-
-	void CalculateHistogramAckSize(void);
 
 	/// Ordered packets waiting for the ones before them, by the ordering channel and index
 	std::map<unsigned char, std::map<OrderingIndexType, InternalPacket*> > orderingList;
@@ -256,11 +235,10 @@ private:
 
 	// STUFF TO NOT MUTEX HERE (called from non-conflicting threads, or value is not important)
 	OrderingIndexType waitingForOrderedPacketReadIndex[ NUMBER_OF_ORDERED_STREAMS ], waitingForSequencedPacketReadIndex[ NUMBER_OF_ORDERED_STREAMS ];
-	bool deadConnection, cheater;
+	bool deadConnection;
 	RakNetTime ping;
 	SplitPacketIdType splitPacketId;
 	std::atomic<RakNetTime> timeoutTime; // How long to wait in MS before timing someone out
-	unsigned int blockWindowIncreaseUntilTime;
 	RakNetStatisticsStruct statistics, statisticsSnapshot;
 	std::mutex statisticsSnapshotMutex;
 	RakNetTimeNS nextStatisticsSnapshotTime;

@@ -26,7 +26,6 @@ namespace DataStructures
 		void Insert(range_type index);
 		void Clear(void);
 		unsigned Size(void);
-		unsigned RangeSum(void);
 		unsigned Serialize(RakNet::BitStream *in, int maxBits, bool clearSerialized);
 		bool Deserialize(RakNet::BitStream *out);
 
@@ -170,16 +169,6 @@ namespace DataStructures
 	{
 		return (unsigned)ranges.size();
 	}
-
-	template <class range_type>
-	unsigned RangeList<range_type>::RangeSum(void)
-	{
-		unsigned sum=0,i;
-		for (i=0; i < ranges.size(); i++)
-			sum+=ranges[i].maxIndex-ranges[i].minIndex+1;
-        return sum;
-	}
-
 }
 
 #endif

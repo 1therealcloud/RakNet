@@ -577,12 +577,6 @@ protected:
 	bool HandleRPCPacket( const char *data, int length, PlayerID playerId );
 	bool HandleAuthKeyPacket(const char *data, int length, PlayerID playerId);
 
-	///Handles an RPC reply packet.  This is data returned from an RPC call
-	/// \param[in] data A packet returned from Receive with the ID ID_RPC
-	/// \param[in] length The size of the packet data 
-	/// \param[in] playerId The sender of the packet 
-	void HandleRPCReplyPacket( const char *data, int length, PlayerID playerId );
-
 	///Set this to true to terminate the Peer thread execution 
 	std::atomic<bool> endThreads;
 	///true if the peer thread is active. 
@@ -635,21 +629,12 @@ protected:
 		NUMBER_OF_RAKPEER_MUTEXES
 	};
 	std::mutex rakPeerMutexes[ NUMBER_OF_RAKPEER_MUTEXES ];
-	///RunUpdateCycle is not thread safe but we don't need to mutex calls. Just skip calls if it is running already
-
-	bool updateCycleIsRunning;
-	///The list of people we have tried to connect to recently
-
-	///Data that both the client and the server needs
-
-	unsigned int bytesSentPerSecond, bytesReceivedPerSecond;
-	unsigned int validationInteger;
 #ifdef _WIN32
 	HANDLE
 #else
 	pthread_t
 #endif
-		processPacketsThreadHandle, recvfromThreadHandle;
+		processPacketsThreadHandle;
 	std::mutex banListMutex;
 
 	/// @brief Automatic Variable Synchronization Mechanism
@@ -716,7 +701,6 @@ protected:
 	// This is done for efficiency, so we don't buffer send calls that are from the network thread anyway
 	void SendStaticDataInternal( const PlayerID target, bool performImmediate );
 	void PingInternal( const PlayerID target, bool performImmediate );
-	bool ValidSendTarget(PlayerID playerId, bool broadcast);
 	// This stores the user send calls to be handled by the update thread.  This way we don't have thread contention over playerIDs
 	void CloseConnectionInternal( const PlayerID target, bool sendDisconnectionNotification, bool performImmediate, unsigned char orderingChannel );
 	void SendBuffered( const char *data, int numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, RemoteSystemStruct::ConnectMode connectionMode );
@@ -731,17 +715,6 @@ protected:
 	int threadSleepTimer;
 
 	SOCKET connectionSocket;
-
-	// Used for RPC replies
-	RakNet::BitStream *replyFromTargetBS;
-	PlayerID replyFromTargetPlayer;
-	bool replyFromTargetBroadcast;
-
-	// Problem:
-	// Waiting in function A:
-	// Wait function gets RPC B:
-	// 
-	bool blockOnRPCReply;
 
 	// Nobody would use the internet simulator in a final build.
 #ifndef _RELEASE

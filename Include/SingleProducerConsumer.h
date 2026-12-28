@@ -44,11 +44,6 @@ namespace DataStructures
 		/// \return A pointer to a block of data you can write to.
 		SingleProducerConsumerType* WriteLock(void);
 
-		/// Call if you don't want to write to a block of data from WriteLock() after all.
-		/// Cancelling locks cancels all locks back up to the data passed.  So if you lock twice and cancel using the first lock, the second lock is ignored
-		/// \param[in] cancelToLocation Which WriteLock() to cancel.
-		void CancelWriteLock(SingleProducerConsumerType* cancelToLocation);
-
 		/// Call when you are done writing to a block of memory returned by WriteLock()
 		void WriteUnlock(void);
 
@@ -71,14 +66,6 @@ namespace DataStructures
 		/// This function will estimate how many elements are waiting to be read.  It's threadsafe enough that the value returned is stable, but not threadsafe enough to give accurate results.
 		/// \return An ESTIMATE of how many data elements are waiting to be read
 		int Size(void) const;
-
-		/// Make sure that the pointer we done reading for the call to ReadUnlock is the right pointer.
-		/// param[in] A previous pointer returned by ReadLock()
-		bool CheckReadUnlockOrder(const SingleProducerConsumerType* data) const;
-
-		/// Returns if ReadUnlock was called before ReadLock
-		/// \return If the read is locked
-		bool ReadIsLocked(void) const;
 
 	private:
 		struct DataPlusPtr
@@ -152,12 +139,6 @@ namespace DataStructures
 		writeAheadPointer=writeAheadPointer->next;
 
 		return (SingleProducerConsumerType*) last;
-	}
-
-	template <class SingleProducerConsumerType>
-		void SingleProducerConsumer<SingleProducerConsumerType>::CancelWriteLock( SingleProducerConsumerType* cancelToLocation )
-	{
-		writeAheadPointer=(DataPlusPtr *)cancelToLocation;
 	}
 
 	template <class SingleProducerConsumerType>
@@ -250,19 +231,6 @@ namespace DataStructures
 	{
 		return writeCount-readCount;
 	}
-
-	template <class SingleProducerConsumerType>
-		bool SingleProducerConsumer<SingleProducerConsumerType>::CheckReadUnlockOrder(const SingleProducerConsumerType* data) const
-	{
-		return const_cast<const SingleProducerConsumerType *>(&readPointer.load()->object) == data;
-	}
-
-
-	template <class SingleProducerConsumerType>
-		bool SingleProducerConsumer<SingleProducerConsumerType>::ReadIsLocked(void) const
-	{
-		return readAheadPointer!=readPointer.load();
-	}	
 }
 
 #endif
