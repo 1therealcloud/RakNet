@@ -3124,7 +3124,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 
 				unsigned i;
 				for (i=0; i < rakPeer->messageHandlerList.size(); i++)
-					rakPeer->messageHandlerList[i]->OnDirectSocketSend((const char*)outBitStream.GetData(), outBitStream.GetNumberOfBytesUsed(), playerId);
+					rakPeer->messageHandlerList[i]->OnDirectSocketSend((const char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), playerId);
 
 				SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (const char*)outBitStream.GetData(), outBitStream.GetNumberOfBytesUsed(), playerId.binaryAddress, playerId.port );
 			}
