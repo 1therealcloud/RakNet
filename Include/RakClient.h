@@ -45,7 +45,7 @@ public:
 	/// \param[in] serverPort The port on which to connect to \a host 
 	/// \param[in] clientPort The port to use localy 
 	/// \param[in] depreciated Ignore this
-	/// \param[in] threadSleepTimer How many ms to Sleep each internal update cycle (30 to give the game priority, 0 for regular (recommended), -1 to not Sleep() (may be slower))
+	/// \param[in] threadSleepTimer How many ms to wait for incoming data each internal update cycle (30 to give the game priority, 0 for regular (recommended), -1 to not Sleep() (may be slower))
 	/// \return true on successful initiation, false otherwise
 	bool Connect( const char* host, unsigned short serverPort, unsigned short clientPort, unsigned int depreciated, int threadSleepTimer );
 

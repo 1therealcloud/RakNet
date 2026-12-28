@@ -25,6 +25,7 @@
 #include "DatagramEncryption.h"
 #include <assert.h>
 #include "MTUSize.h"
+#include "RakSleep.h"
 
 #ifdef _WIN32
 #include <process.h>
@@ -33,6 +34,7 @@ typedef int socklen_t;
 #include <string.h> // memcpy
 #include <unistd.h>
 #include <fcntl.h>
+#include <sys/select.h>
 #define closesocket close
 #endif
 
@@ -399,6 +401,19 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 	}
 
 	return 0; // no data
+}
+
+void SocketLayer::WaitForData( const SOCKET s, int ms )
+{
+	fd_set readSet;
+	FD_ZERO( &readSet );
+	FD_SET( s, &readSet );
+	timeval timeout;
+	timeout.tv_sec = ms / 1000;
+	timeout.tv_usec = ( ms % 1000 ) * 1000;
+
+	if ( select( (int) s + 1, &readSet, 0, 0, &timeout ) == SOCKET_ERROR )
+		RakSleep( ms );
 }
 
 #ifdef _MSC_VER

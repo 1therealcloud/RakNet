@@ -149,10 +149,6 @@ RakPeer::RakPeer()
 	unreliableTimeout=0;
 	messageHandlerList.reserve(16); // So AttachPlugin doesn't move the list under the network thread
 
-#if defined (_WIN32) && defined(USE_WAIT_FOR_MULTIPLE_EVENTS)
-	recvEvent = INVALID_HANDLE_VALUE;
-#endif
-
 #ifndef _RELEASE
 	_maxSendBPS=0.0;
 	_minExtraPing=0;
@@ -187,7 +183,7 @@ RakPeer::~RakPeer()
 // - A pure client would set this to 1.  A pure server would set it to the number of allowed clients.
 // - A hybrid would set it to the sum of both types of connections
 // localPort: The port to listen for connections on.
-// _threadSleepTimer: How many ms to Sleep each internal update cycle (30 to give the game priority, 0 for regular (recommended), -1 to not Sleep() (may be slower))
+// _threadSleepTimer: How many ms to wait for incoming data each internal update cycle (30 to give the game priority, 0 for regular (recommended), -1 to not Sleep() (may be slower))
  // forceHostAddress Can force RakNet to use a particular IP to host on.  Pass 0 to automatically pick an IP
 // Returns:
 // False on failure (can't create socket or thread), true on success.
@@ -215,14 +211,6 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 		if (localPort2!=0)
 			localPort=localPort2;
 	}
-
-#if defined (_WIN32) && defined(USE_WAIT_FOR_MULTIPLE_EVENTS)
-	if (_threadSleepTimer>0)
-	{
-		recvEvent=CreateEvent(0,FALSE,FALSE,0);
-		WSAEventSelect(connectionSocket,recvEvent,FD_READ);
-	}	
-#endif
 
 	if ( maximumNumberOfPeers == 0 )
 	{
@@ -616,14 +604,6 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	bytesSentPerSecond = bytesReceivedPerSecond = 0;
 
 	ClearRequestedConnectionList();
-
-#if defined (_WIN32) && defined(USE_WAIT_FOR_MULTIPLE_EVENTS)
-	if (recvEvent!=INVALID_HANDLE_VALUE)
-	{
-		CloseHandle( recvEvent );
-		recvEvent = INVALID_HANDLE_VALUE;
-	}	
-#endif
 
 	// Clear out the reliability layer list in case we want to reallocate it in a successive call to Init.
 	RemoteSystemStruct * temp = remoteSystemList;
@@ -4262,33 +4242,10 @@ void* UpdateNetworkLoop( void* arguments )
 #endif
 {
 	RakPeer * rakPeer = ( RakPeer * ) arguments;
-	// RakNetTime time;
 
-	// 11/15/05 - this is slower than Sleep()
 #ifdef _WIN32
-#if (_WIN32_WINNT >= 0x0400) || (_WIN32_WINDOWS > 0x0400)
-	// Lets see if these timers give better performance than Sleep
-	HANDLE timerHandle;
-	LARGE_INTEGER dueTime;
-
 	if ( rakPeer->threadSleepTimer <= 0 )
 		rakPeer->threadSleepTimer = 1;
-
-	// 2nd parameter of false means synchronization timer instead of manual-reset timer
-	timerHandle = CreateWaitableTimer( NULL, FALSE, 0 );
-
-	assert( timerHandle );
-
-	dueTime.QuadPart = -10000 * rakPeer->threadSleepTimer; // 10000 is 1 ms?
-
-	BOOL success = SetWaitableTimer( timerHandle, &dueTime, rakPeer->threadSleepTimer, NULL, NULL, FALSE );
-
-	assert( success );
-
-	// Only the commented out wait below uses it
-	CloseHandle( timerHandle );
-
-#endif
 #endif
 
 #ifdef _RAKNET_THREADSAFE
@@ -4302,45 +4259,12 @@ void* UpdateNetworkLoop( void* arguments )
 	while ( rakPeer->endThreads == false )
 	{
 		rakPeer->RunUpdateCycle();
-		/*
-#ifdef _WIN32
-#if (_WIN32_WINNT >= 0x0400) || (_WIN32_WINDOWS > 0x0400)
-		#pragma message("-- RakNet: Using WaitForSingleObject. Comment out USE_WAIT_FOR_MULTIPLE_EVENTS in RakNetDefines.h if you want to use Sleep instead. --")
-
-		if ( WaitForSingleObject( timerHandle, INFINITE ) != WAIT_OBJECT_0 )
-		{
-#ifdef _DEBUG
-
-			assert( 0 );
-	#ifdef _DO_PRINTF
-			printf( "WaitForSingleObject failed (%d)\n", GetLastError() );
-	#endif
-#endif
-		}
-
-#else
-		#pragma message("-- RakNet: Using Sleep(). Uncomment USE_WAIT_FOR_MULTIPLE_EVENTS in RakNetDefines.h if you want to use WaitForSingleObject instead. --")
-*/
-		if (rakPeer->threadSleepTimer>=0)
-		{
-#if defined(USE_WAIT_FOR_MULTIPLE_EVENTS)
-			if (rakPeer->threadSleepTimer>0)
-				WSAWaitForMultipleEvents(1,&rakPeer->recvEvent,TRUE,rakPeer->threadSleepTimer,FALSE);
-			else
-				RakSleep(0);
-#else // _WIN32
-				RakSleep( rakPeer->threadSleepTimer );
-#endif
-		}
+		// Incoming data ends the wait early
+		if ( rakPeer->threadSleepTimer > 0 )
+			SocketLayer::Instance()->WaitForData( rakPeer->connectionSocket, rakPeer->threadSleepTimer );
+		else if ( rakPeer->threadSleepTimer == 0 )
+			RakSleep( 0 );
 	}
-
-	/*
-#ifdef _WIN32
-#if (_WIN32_WINNT >= 0x0400) || (_WIN32_WINDOWS > 0x0400)
-	CloseHandle( timerHandle );
-#endif
-#endif
-*/
 
 	rakPeer->isMainLoopThreadActive = false;
 

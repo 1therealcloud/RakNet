@@ -75,6 +75,11 @@ public:
 	/// \return Returns true if you successfully read data, false on error.
 	int RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode );
 	
+	/// Wait until there is something to read
+	/// \param[in] s the socket 
+	/// \param[in] ms The longest time to wait
+	void WaitForData( const SOCKET s, int ms );
+	
 	/// Retrieve all local IP address in a string format.
 	/// \param[in] ipList An array of ip address in dotted notation.
 	void GetMyIP( char ipList[ 10 ][ 16 ] );

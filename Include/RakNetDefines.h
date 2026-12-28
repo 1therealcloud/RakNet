@@ -4,9 +4,6 @@
 /// Disabled by default
 // #define _RAKNET_THREADSAFE
 
-/// Can interrupt a Sleep() if a message is incoming.  Useful to define if you pass a large sleep value to RakPeer::Initialize
-// #define USE_WAIT_FOR_MULTIPLE_EVENTS
-
 /// Define __BITSTREAM_NATIVE_END to NOT support endian swapping in the BitStream class.  This is faster and is what you should use
 /// unless you actually plan to have different endianness systems connect to each other
 /// Enabled by default.
