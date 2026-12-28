@@ -188,9 +188,12 @@ namespace DataStructures
 #endif
 		readCount++;
 
+		// Taken before the block is allowed to be written, a writer may insert after it at once
+		volatile DataPlusPtr *next=readPointer.load()->next;
+
 		// Allow writes to this memory block
 		readPointer.load()->readyToRead.store(false, std::memory_order_release);
-		readPointer=readPointer.load()->next;
+		readPointer=next;
 	}
 
 	template <class SingleProducerConsumerType>
