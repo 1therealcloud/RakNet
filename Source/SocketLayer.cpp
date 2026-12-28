@@ -43,13 +43,9 @@ typedef int socklen_t;
 #endif
 
 // for samp compatibility: the client encodes every datagram here before it is sent,
-// the server decodes every datagram here before it is processed
-// (the server buffer size is not confirmed; samp.dll reserves 32 KB)
-#ifndef SAMPSRV
-#define DATAGRAM_BUFFER_SIZE 32768
-#else
+// the server decodes every datagram here before it is processed.
+// A byte more is for the checksum
 #define DATAGRAM_BUFFER_SIZE ( MAXIMUM_MTU_SIZE + 1 )
-#endif
 
 #ifdef _WIN32
 extern void __stdcall ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
@@ -126,18 +122,9 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHos
 	sock_opt=1024*256;
 	setsockopt(listenSocket, SOL_SOCKET, SO_SNDBUF, ( char * ) & sock_opt, sizeof ( sock_opt ) );
 
-	#if defined(_WIN32) && defined(_DEBUG)
-	// If this assert hit you improperly linked against WSock32.h
-	assert(IP_DONTFRAGMENT==14);
-	#endif
-
-	// TODO - I need someone on dialup to test this with :(
-	// Path MTU Detection
-
 	//Set non-blocking
 #ifdef _WIN32
 	unsigned long nonblocking = 1;
-// http://www.die.net/doc/linux/man/man7/ip.7.html
 	if ( ioctlsocket( listenSocket, FIONBIO, &nonblocking ) != 0 )
 	{
 		assert( 0 );
@@ -154,6 +141,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHos
 #endif
 
 	// Set broadcast capable
+	sock_opt=1;
 	if ( setsockopt( listenSocket, SOL_SOCKET, SO_BROADCAST, ( char * ) & sock_opt, sizeof( sock_opt ) ) == -1 )
 	{
 		PrintSocketError( "setsockopt(SO_BROADCAST)" );
