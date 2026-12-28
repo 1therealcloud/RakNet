@@ -22,7 +22,6 @@
 #include "RakPeerInterface.h"
 #include <atomic>
 #include "ReliabilityLayer.h"
-#include "RPCNode.h"
 #include "BitStream.h"
 #include "SingleProducerConsumer.h"
 #include "RPCMap.h"

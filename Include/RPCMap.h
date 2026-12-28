@@ -20,9 +20,29 @@
 #ifndef __RPC_MAP
 #define __RPC_MAP
 
-#include "RPCNode.h"
 #include "NetworkTypes.h"
 #include "Export.h"
+
+/// \defgroup RAKNET_RPC Remote Procedure Call Subsystem
+/// \brief A system to call C or object member procedures on remote systems.
+
+struct RAK_DLL_EXPORT RPCNode
+{
+    unsigned char uniqueIdentifier;
+
+    union
+    {
+        void ( *staticFunctionPointer ) ( RPCParameters *rpcParms );
+#if (defined(__GNUC__) || defined(__GCCXML__))
+        void (*memberFunctionPointer)(void* _this, RPCParameters *rpcParms);
+#else
+        void (__cdecl *memberFunctionPointer)(void* _this, RPCParameters *rpcParms);
+#endif
+        void *functionPointer;
+    };
+
+    bool isPointerToMember;
+};
 
 /// \ingroup RAKNET_RPC 
 /// \internal
