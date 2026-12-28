@@ -27,15 +27,11 @@
 #include "SingleProducerConsumer.h"
 #include "RPCMap.h"
 #include "SimpleMutex.h"
-#include "DS_OrderedList.h"
+#include "DS_List.h"
+#include <map>
 
 class HuffmanEncodingTree;
 class PluginInterface;
-
-// Sucks but this struct has to be outside the class.  Inside and DevCPP won't let you refer to the struct as RakPeer::PlayerIDAndIndex while GCC
-// forces you to do RakPeer::PlayerIDAndIndex
-struct PlayerIDAndIndex{PlayerID playerId;unsigned index;};
-int RAK_DLL_EXPORT PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data ); // GCC requires RakPeer::PlayerIDAndIndex or it won't compile
 
 /// \internal
 /// PlayerID written by the network thread and read by the user thread
@@ -616,7 +612,7 @@ protected:
 	RemoteSystemStruct* remoteSystemList;
 
 	// remoteSystemLookup is only used in the network thread or when single threaded.  Not safe to use this in the user thread
-	// A list of PlayerIDAndIndex sorted by playerId.  This way, given a PlayerID, we can quickly get the index into remoteSystemList to find this player.
+	// PlayerID to the index into remoteSystemList.  This way, given a PlayerID, we can quickly get the index into remoteSystemList to find this player.
 	// This is an optimization to avoid scanning the remoteSystemList::playerId member when doing targeted sends
 	// Improves speed of a targeted send to every player from O(n^2) to O(n * log2(n)).
 	// For an MMOG with 1000 players:
@@ -628,7 +624,7 @@ protected:
 	// log2(1000) = 9.965
 	// 9.965 * 1000 = 9965
 	// For 1000 players this optimization improves the speed by over 1000 times.
-	DataStructures::OrderedList<PlayerID, PlayerIDAndIndex, PlayerIDAndIndexComp> remoteSystemLookup;
+	std::map<PlayerID, unsigned> remoteSystemLookup;
 	
 	enum
 	{

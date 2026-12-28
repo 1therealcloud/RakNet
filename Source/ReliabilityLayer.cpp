@@ -61,25 +61,6 @@ static const RakNetTimeNS MAX_TIME_TO_SAMPLE=250000; // How many ns to sample th
 	#endif
 #endif
 
-int SplitPacketChannelComp( SplitPacketIdType const &key, SplitPacketChannel* const &data )
-{
-	if (key < data->splitPacketList[0]->splitPacketId)
-		return -1;
-	if (key == data->splitPacketList[0]->splitPacketId)
-		return 0;
-	return 1;
-}
-
-int SplitPacketIndexComp( SplitPacketIndexType const &key, InternalPacket* const &data )
-{
-	if (key < data->splitPacketIndex)
-		return -1;
-	if (key == data->splitPacketIndex)
-		return 0;
-	return 1;
-}
-
-
 //-------------------------------------------------------------------------------------------------------
 // Constructor
 //-------------------------------------------------------------------------------------------------------
@@ -214,16 +195,9 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 	unsigned i,j;
 	InternalPacket *internalPacket;
 
-	for (i=0; i < splitPacketChannelList.Size(); i++)
-	{
-		for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
-		{
-			delete [] splitPacketChannelList[i]->splitPacketList[j]->data;
-			internalPacketPool.ReleasePointer( splitPacketChannelList[i]->splitPacketList[j] );
-		}
-		delete splitPacketChannelList[i];
-	}
-	splitPacketChannelList.Clear();
+	for (auto &channel : splitPacketChannelList)
+		FreeSplitPackets(channel.second);
+	splitPacketChannelList.clear();
 	statistics.messagesWaitingForReassembly = 0;
 
 	while ( outputQueue.Size() > 0 )
@@ -349,7 +323,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 		MessageNumberType messageNumber;
 		if (incomingAcks.Deserialize(&socketData)==false)
 			return false;
-		for (i=0; i<incomingAcks.ranges.Size();i++)
+		for (i=0; i<incomingAcks.ranges.size();i++)
 		{
 			if (incomingAcks.ranges[i].minIndex>incomingAcks.ranges[i].maxIndex)
 			{
@@ -849,8 +823,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 	// Counted here rather than in GetStatistics, which the user thread calls while this thread frees split channels
 	statistics.messagesWaitingForReassembly = 0;
-	for (i=0; i < splitPacketChannelList.Size(); i++)
-		statistics.messagesWaitingForReassembly+=splitPacketChannelList[i]->splitPacketList.Size();
+	for (auto &channel : splitPacketChannelList)
+		statistics.messagesWaitingForReassembly+=(unsigned)channel.second.splitPacketList.size();
 
 	receivePacketCount++;
 
@@ -2204,52 +2178,46 @@ void ReliabilityLayer::SplitPacket( InternalPacket *internalPacket, int MTUSize 
 //-------------------------------------------------------------------------------------------------------
 void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacket, RakNetTimeNS time )
 {
-	bool objectExists;
-	unsigned index;
-	index=splitPacketChannelList.GetIndexFromKey(internalPacket->splitPacketId, &objectExists);
-	if (objectExists==false)
-	{
-		SplitPacketChannel *newChannel = new SplitPacketChannel;
-        index=splitPacketChannelList.Insert(internalPacket->splitPacketId, newChannel);
-	}
-	if (splitPacketChannelList[index]->splitPacketList.Insert(internalPacket->splitPacketIndex, internalPacket)==(unsigned)-1)
+	SplitPacketChannel &channel = splitPacketChannelList[internalPacket->splitPacketId];
+	if (channel.splitPacketList.emplace(internalPacket->splitPacketIndex, internalPacket).second==false)
 	{
 		// Already have this part
 		delete [] internalPacket->data;
 		internalPacketPool.ReleasePointer( internalPacket );
 		return;
 	}
-	splitPacketChannelList[index]->lastUpdateTime=time;
+	channel.lastUpdateTime=time;
 
+	InternalPacket *firstPacket = channel.splitPacketList.begin()->second;
 	if (splitMessageProgressInterval &&
-		splitPacketChannelList[index]->splitPacketList[0]->splitPacketIndex==0 &&
-		splitPacketChannelList[index]->splitPacketList.Size()!=splitPacketChannelList[index]->splitPacketList[0]->splitPacketCount &&
-		(splitPacketChannelList[index]->splitPacketList.Size()%splitMessageProgressInterval)==0)
+		firstPacket->splitPacketIndex==0 &&
+		channel.splitPacketList.size()!=firstPacket->splitPacketCount &&
+		(channel.splitPacketList.size()%splitMessageProgressInterval)==0)
 	{
 //		printf("msgID=%i Progress %i/%i Partsize=%i\n",
-//			splitPacketChannelList[index]->splitPacketList[0]->data[0],
-//			splitPacketChannelList[index]->splitPacketList.Size(),
+//			firstPacket->data[0],
+//			channel.splitPacketList.size(),
 //			internalPacket->splitPacketCount,
-//			BITS_TO_BYTES(splitPacketChannelList[index]->splitPacketList[0]->dataBitLength));
+//			BITS_TO_BYTES(firstPacket->dataBitLength));
 
 		// Return ID_DOWNLOAD_PROGRESS
 		// Write splitPacketIndex (SplitPacketIndexType)
 		// Write splitPacketCount (SplitPacketIndexType)
 		// Write byteLength (4)
-		// Write data, splitPacketChannelList[index]->splitPacketList[0]->data
+		// Write data, firstPacket->data
 		InternalPacket *progressIndicator = internalPacketPool.GetPointer();
-		unsigned int length = sizeof(MessageID) + sizeof(unsigned int)*2 + sizeof(unsigned int) + BITS_TO_BYTES(splitPacketChannelList[index]->splitPacketList[0]->dataBitLength);
+		unsigned int length = sizeof(MessageID) + sizeof(unsigned int)*2 + sizeof(unsigned int) + BITS_TO_BYTES(firstPacket->dataBitLength);
 		progressIndicator->data = new unsigned char [length];
 		progressIndicator->dataBitLength=BYTES_TO_BITS(length);
 		progressIndicator->data[0]=(MessageID)ID_DOWNLOAD_PROGRESS;
 		unsigned int temp;
-		temp=splitPacketChannelList[index]->splitPacketList.Size();
+		temp=(unsigned int)channel.splitPacketList.size();
 		memcpy(progressIndicator->data+sizeof(MessageID), &temp, sizeof(unsigned int));
 		temp=(unsigned int)internalPacket->splitPacketCount;
 		memcpy(progressIndicator->data+sizeof(MessageID)+sizeof(unsigned int)*1, &temp, sizeof(unsigned int));
-		temp=BITS_TO_BYTES(splitPacketChannelList[index]->splitPacketList[0]->dataBitLength);
+		temp=BITS_TO_BYTES(firstPacket->dataBitLength);
 		memcpy(progressIndicator->data+sizeof(MessageID)+sizeof(unsigned int)*2, &temp, sizeof(unsigned int));
-		memcpy(progressIndicator->data+sizeof(MessageID)+sizeof(unsigned int)*3, splitPacketChannelList[index]->splitPacketList[0]->data, BITS_TO_BYTES(splitPacketChannelList[index]->splitPacketList[0]->dataBitLength));
+		memcpy(progressIndicator->data+sizeof(MessageID)+sizeof(unsigned int)*3, firstPacket->data, BITS_TO_BYTES(firstPacket->dataBitLength));
 		outputQueue.Push(progressIndicator);
 	}
 }
@@ -2261,44 +2229,38 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 //-------------------------------------------------------------------------------------------------------
 InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketIdType splitPacketId, RakNetTimeNS time )
 {
-	unsigned i, j;
 	unsigned byteProgress;
 	InternalPacket * internalPacket;
-	bool objectExists;
 
-	i=splitPacketChannelList.GetIndexFromKey(splitPacketId, &objectExists);
+	auto channel=splitPacketChannelList.find(splitPacketId);
 #ifdef _DEBUG
-	assert(objectExists);
+	assert(channel!=splitPacketChannelList.end());
 #endif
 
-	if (splitPacketChannelList[i]->splitPacketList.Size()==splitPacketChannelList[i]->splitPacketList[0]->splitPacketCount)
+	auto &splitPacketList = channel->second.splitPacketList;
+	if (splitPacketList.size()==splitPacketList.begin()->second->splitPacketCount)
 	{
 		// Reconstruct
-		internalPacket = CreateInternalPacketCopy( splitPacketChannelList[i]->splitPacketList[0], 0, 0, time );
+		internalPacket = CreateInternalPacketCopy( splitPacketList.begin()->second, 0, 0, time );
 		internalPacket->dataBitLength=0;
-        unsigned allocationLength = 0;
-		for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
-        {
-			internalPacket->dataBitLength+=splitPacketChannelList[i]->splitPacketList[j]->dataBitLength;
-            allocationLength += BITS_TO_BYTES(splitPacketChannelList[i]->splitPacketList[j]->dataBitLength);
-        }
+		unsigned allocationLength = 0;
+		for (auto &part : splitPacketList)
+		{
+			internalPacket->dataBitLength+=part.second->dataBitLength;
+			allocationLength += BITS_TO_BYTES(part.second->dataBitLength);
+		}
 
 		internalPacket->data = new unsigned char[allocationLength];
 
 		byteProgress=0;
-		for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
+		for (auto &part : splitPacketList)
 		{
-			memcpy(internalPacket->data+byteProgress, splitPacketChannelList[i]->splitPacketList[j]->data, BITS_TO_BYTES(splitPacketChannelList[i]->splitPacketList[j]->dataBitLength));
-			byteProgress+=BITS_TO_BYTES(splitPacketChannelList[i]->splitPacketList[j]->dataBitLength);
+			memcpy(internalPacket->data+byteProgress, part.second->data, BITS_TO_BYTES(part.second->dataBitLength));
+			byteProgress+=BITS_TO_BYTES(part.second->dataBitLength);
 		}
 
-		for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
-		{
-			delete [] splitPacketChannelList[i]->splitPacketList[j]->data;
-			internalPacketPool.ReleasePointer(splitPacketChannelList[i]->splitPacketList[j]);
-		}
-		delete splitPacketChannelList[i];
-		splitPacketChannelList.RemoveAtIndex(i);
+		FreeSplitPackets(channel->second);
+		splitPacketChannelList.erase(channel);
 
 		return internalPacket;
 	}
@@ -2306,26 +2268,32 @@ InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketId
 	return 0;
 }
 
+// Free the parts of a split packet
+void ReliabilityLayer::FreeSplitPackets( SplitPacketChannel &channel )
+{
+	for (auto &part : channel.splitPacketList)
+	{
+		delete [] part.second->data;
+		internalPacketPool.ReleasePointer( part.second );
+	}
+	channel.splitPacketList.clear();
+}
+
 // Delete any unreliable split packets that have long since expired
 void ReliabilityLayer::DeleteOldUnreliableSplitPackets( RakNetTimeNS time )
 {
-	unsigned i,j;
-	i=0;
-	while (i < splitPacketChannelList.Size())
+	auto channel = splitPacketChannelList.begin();
+	while (channel != splitPacketChannelList.end())
 	{
-		if (time > splitPacketChannelList[i]->lastUpdateTime + 10000000 &&
-			(splitPacketChannelList[i]->splitPacketList[0]->reliability==UNRELIABLE || splitPacketChannelList[i]->splitPacketList[0]->reliability==UNRELIABLE_SEQUENCED))
+		PacketReliability reliability = channel->second.splitPacketList.begin()->second->reliability;
+		if (time > channel->second.lastUpdateTime + 10000000 &&
+			(reliability==UNRELIABLE || reliability==UNRELIABLE_SEQUENCED))
 		{
-			for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
-			{
-				delete [] splitPacketChannelList[i]->splitPacketList[j]->data;
-				internalPacketPool.ReleasePointer(splitPacketChannelList[i]->splitPacketList[j]);
-			}
-			delete splitPacketChannelList[i];
-			splitPacketChannelList.RemoveAtIndex(i);
+			FreeSplitPackets(channel->second);
+			channel = splitPacketChannelList.erase(channel);
 		}
 		else
-			i++;
+			++channel;
 	}
 }
 

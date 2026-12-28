@@ -57,15 +57,6 @@ unsigned __stdcall UpdateNetworkLoop( LPVOID arguments );
 void* UpdateNetworkLoop( void* arguments );
 #endif
 
-int PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data )
-{
-	if (key < data.playerId)
-		return -1;
-	if (key==data.playerId)
-		return 0;
-	return 1;
-}
-
 // for samp compatibility: keep the cookie outside the request queue.
 // Both are external globals in the original (the key sits in .data and is read at run time).
 unsigned short openConnectionCookie = 0;
@@ -258,7 +249,7 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 		}
 
 		// Clear the lookup table.  Safe to call from the user thread since the network thread is now stopped
-		remoteSystemLookup.Clear();
+		remoteSystemLookup.clear();
 	}
 
 	// For histogram statistics
@@ -576,7 +567,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	}
 
 	// Clear the lookup table.  Safe to call from the user thread since the network thread is now stopped
-	remoteSystemLookup.Clear();
+	remoteSystemLookup.clear();
 
 	// Setting maximumNumberOfPeers to 0 allows remoteSystemList to be reallocated in Initialize.
 	// Setting remoteSystemListSize prevents threads from accessing the reliability layer
@@ -2205,13 +2196,11 @@ int RakPeer::GetIndexFromPlayerID( const PlayerID playerId, bool calledFromNetwo
 
 	if (calledFromNetworkThread)
 	{
-		bool objectExists;
-		unsigned index;
-		index = remoteSystemLookup.GetIndexFromKey(playerId, &objectExists);
-		if (objectExists)
+		auto lookup = remoteSystemLookup.find(playerId);
+		if (lookup != remoteSystemLookup.end())
 		{
-			assert(remoteSystemList[remoteSystemLookup[index].index].playerId==playerId);
-			return remoteSystemLookup[index].index;
+			assert(remoteSystemList[lookup->second].playerId==playerId);
+			return lookup->second;
 		}
 		else
 			return -1;
@@ -2279,15 +2268,13 @@ RakPeer::RemoteSystemStruct *RakPeer::GetRemoteSystemFromPlayerID( const PlayerI
 
 	if (calledFromNetworkThread)
 	{
-		bool objectExists;
-		unsigned index;
-		index = remoteSystemLookup.GetIndexFromKey(playerID, &objectExists);
-		if (objectExists)
+		auto lookup = remoteSystemLookup.find(playerID);
+		if (lookup != remoteSystemLookup.end())
 		{
 #ifdef _DEBUG
-			assert(remoteSystemList[ remoteSystemLookup[index].index ].playerId==playerID);
+			assert(remoteSystemList[ lookup->second ].playerId==playerID);
 #endif
-			return remoteSystemList + remoteSystemLookup[index].index;
+			return remoteSystemList + lookup->second;
 		}
 	}
 	else
@@ -2549,10 +2536,7 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 			remoteSystem->isActive=true; // This one line causes future incoming packets to go through the reliability layer
 
 			/// Add this player to the lookup tree
-			PlayerIDAndIndex playerIDAndIndex;
-			playerIDAndIndex.playerId=playerId;
-			playerIDAndIndex.index=i;
-			remoteSystemLookup.Insert(playerId,playerIDAndIndex);
+			remoteSystemLookup.emplace(playerId, i);
 
 			return remoteSystem;
 		}
@@ -2852,7 +2836,7 @@ void RakPeer::CloseConnectionInternal( const PlayerID target, bool sendDisconnec
 					remoteSystemList[ i ].reliabilityLayer.Reset(false);
 
 					// Remove from the lookup list
-					remoteSystemLookup.Remove(target);
+					remoteSystemLookup.erase(target);
 
 					break;
 				}

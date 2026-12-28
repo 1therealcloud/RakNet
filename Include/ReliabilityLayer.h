@@ -28,11 +28,11 @@
 #include "InternalPacket.h"
 #include "InternalPacketPool.h"
 #include "RakNetStatistics.h"
-#include "DS_OrderedList.h"
 #include "DS_RangeList.h"
 #include "DS_BPlusTree.h"
 #include "SimpleMutex.h"
 #include <atomic>
+#include <map>
 
 class PluginInterface;
 
@@ -46,13 +46,11 @@ class PluginInterface;
 
 #include "BitStream.h"
 
-int SplitPacketIndexComp( SplitPacketIndexType const &key, InternalPacket* const &data );
 struct SplitPacketChannel
 {
 	RakNetTimeNS lastUpdateTime;
-	DataStructures::OrderedList<SplitPacketIndexType, InternalPacket*, SplitPacketIndexComp> splitPacketList;
+	std::map<SplitPacketIndexType, InternalPacket*> splitPacketList;
 };
-int RAK_DLL_EXPORT SplitPacketChannelComp( SplitPacketIdType const &key, SplitPacketChannel* const &data );
 
 /// Datagram reliable, ordered, unordered and sequenced sends.  Flow control.  Message splitting, reassembly, and coalescence.
 class ReliabilityLayer
@@ -209,6 +207,9 @@ private:
 	/// Take all split chunks with the specified splitPacketId and try to reconstruct a packet. If we can, allocate and return it.  Otherwise return 0
 	InternalPacket * BuildPacketFromSplitPacketList( SplitPacketIdType splitPacketId, RakNetTimeNS time );
 
+	/// Free the parts of a split packet
+	void FreeSplitPackets( SplitPacketChannel &channel );
+
 	/// Delete any unreliable split packets that have long since expired
 	void DeleteOldUnreliableSplitPackets( RakNetTimeNS time );
 
@@ -268,7 +269,7 @@ private:
 	DataStructures::Queue<InternalPacket*> resendQueue;
 	
 	DataStructures::Queue<InternalPacket*> sendPacketSet[ NUMBER_OF_PRIORITIES ];
-    DataStructures::OrderedList<SplitPacketIdType, SplitPacketChannel*, SplitPacketChannelComp> splitPacketChannelList;
+	std::map<SplitPacketIdType, SplitPacketChannel> splitPacketChannelList;
 	MessageNumberType messageNumber;
 	//unsigned int windowSize;
 	RakNetTimeNS lastAckTime;
