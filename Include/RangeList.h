@@ -127,6 +127,13 @@ namespace DataStructures
 
 		if (index < ranges[insertionIndex].minIndex-1)
 		{
+			if (insertionIndex>0 && ranges[insertionIndex-1].maxIndex+1==index)
+			{
+				// Continues the one on the left
+				ranges[insertionIndex-1].maxIndex++;
+				return;
+			}
+
 			// Insert here
 			ranges.insert(ranges.begin()+insertionIndex, RangeNode<range_type>(index, index));
 
