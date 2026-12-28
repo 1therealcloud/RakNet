@@ -19,7 +19,6 @@
 #define __RAK_SERVER_INTERFACE_H
 
 #include "NetworkTypes.h"
-#include "PacketPriority.h"
 #include "RakPeerInterface.h"
 #include "RakPeer.h" // RakPeer::RemoteSystemStruct is part of the original server API
 #include "BitStream.h"

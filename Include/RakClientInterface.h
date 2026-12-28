@@ -19,7 +19,6 @@
 #define __RAK_CLIENT_INTERFACE_H
 
 #include "NetworkTypes.h"
-#include "PacketPriority.h"
 #include "RakPeerInterface.h"
 #include "BitStream.h"
 #include "RakNetStatistics.h" 

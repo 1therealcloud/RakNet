@@ -19,7 +19,6 @@
 #define __RELIABILITY_LAYER_H
 
 #include "SocketLayer.h"
-#include "PacketPriority.h"
 #include "BitStream.h"
 #include "InternalPacket.h"
 #include "RakNetStatistics.h"

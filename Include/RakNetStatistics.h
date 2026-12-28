@@ -19,7 +19,6 @@
 #ifndef __RAK_NET_STATISTICS_H
 #define __RAK_NET_STATISTICS_H
 
-#include "PacketPriority.h"
 #include "Export.h"
 #include "NetworkTypes.h"
 

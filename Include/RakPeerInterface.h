@@ -18,7 +18,6 @@
 #ifndef __RAK_PEER_INTERFACE_H
 #define __RAK_PEER_INTERFACE_H
 
-#include "PacketPriority.h"
 #include "NetworkTypes.h"
 #include "Export.h"
 
@@ -112,8 +111,8 @@ public:
 	/// This function only works while the connected
 	/// \param[in] data The block of data to send
 	/// \param[in] length The size in bytes of the data to send
-	/// \param[in] priority What priority level to send on.  See PacketPriority.h
-	/// \param[in] reliability How reliability to send this data.  See PacketPriority.h
+	/// \param[in] priority What priority level to send on.  See NetworkTypes.h
+	/// \param[in] reliability How reliability to send this data.  See NetworkTypes.h
 	/// \param[in] orderingChannel When using ordered or sequenced messages, what channel to order these on. Messages are only ordered relative to other messages on the same stream
 	/// \param[in] playerId Who to send this packet to, or in the case of broadcasting who not to send it to.  Use UNASSIGNED_PLAYER_ID to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then playerId specifies who not to send the packet to.
@@ -122,8 +121,8 @@ public:
 
 	/// Sends a block of data to the specified system that you are connected to.  Same as the above version, but takes a BitStream as input.
 	/// \param[in] bitStream The bitstream to send
-	/// \param[in] priority What priority level to send on.  See PacketPriority.h
-	/// \param[in] reliability How reliability to send this data.  See PacketPriority.h
+	/// \param[in] priority What priority level to send on.  See NetworkTypes.h
+	/// \param[in] reliability How reliability to send this data.  See NetworkTypes.h
 	/// \param[in] orderingChannel When using ordered or sequenced messages, what channel to order these on. Messages are only ordered relative to other messages on the same stream
 	/// \param[in] playerId Who to send this packet to, or in the case of broadcasting who not to send it to.  Use UNASSIGNED_PLAYER_ID to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then playerId specifies who not to send the packet to.
@@ -170,8 +169,8 @@ public:
 	/// \param[in] uniqueID A NULL terminated string identifying the function to call.  Recommended you use the macro CLASS_MEMBER_ID for class member functions.
 	/// \param[in] data The data to send
 	/// \param[in] bitLength The number of bits of \a data
-	/// \param[in] priority What priority level to send on. See PacketPriority.h.
-	/// \param[in] reliability How reliability to send this data. See PacketPriority.h.
+	/// \param[in] priority What priority level to send on. See NetworkTypes.h.
+	/// \param[in] reliability How reliability to send this data. See NetworkTypes.h.
 	/// \param[in] orderingChannel When using ordered or sequenced message, what channel to order these on.
 	/// \param[in] playerId Who to send this message to, or in the case of broadcasting who not to send it to.  Use UNASSIGNED_PLAYER_ID to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then playerId specifies who not to send the packet to.
@@ -188,8 +187,8 @@ public:
 	/// \param[in] uniqueID A NULL terminated string identifying the function to call.  Recommended you use the macro CLASS_MEMBER_ID for class member functions.
 	/// \param[in] data The data to send
 	/// \param[in] bitLength The number of bits of \a data
-	/// \param[in] priority What priority level to send on. See PacketPriority.h.
-	/// \param[in] reliability How reliability to send this data. See PacketPriority.h.
+	/// \param[in] priority What priority level to send on. See NetworkTypes.h.
+	/// \param[in] reliability How reliability to send this data. See NetworkTypes.h.
 	/// \param[in] orderingChannel When using ordered or sequenced message, what channel to order these on.
 	/// \param[in] playerId Who to send this message to, or in the case of broadcasting who not to send it to.  Use UNASSIGNED_PLAYER_ID to specify none
 	/// \param[in] broadcast True to send this packet to all connected systems. If true, then playerId specifies who not to send the packet to.

@@ -18,7 +18,6 @@
 #ifndef __INTERNAL_PACKET_H
 #define __INTERNAL_PACKET_H
 
-#include "PacketPriority.h"
 #include "NetworkTypes.h"
 #include <assert.h>
 #include <vector>
