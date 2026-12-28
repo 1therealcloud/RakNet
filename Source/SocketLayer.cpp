@@ -400,13 +400,6 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 	return 1; // error
 }
 
-int SocketLayer::SendTo( SOCKET s, const char *data, int length, char ip[ 16 ], unsigned short port )
-{
-	unsigned int binaryAddress;
-	binaryAddress = inet_addr( ip );
-	return SendTo( s, data, length, binaryAddress, port );
-}
-
 void SocketLayer::GetMyIP( char ipList[ 10 ][ 16 ] )
 {
 	char ac[ 80 ];

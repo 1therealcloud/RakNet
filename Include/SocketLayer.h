@@ -93,15 +93,6 @@ public:
 	/// \param[in] s the socket
 	/// \param[in] data The byte buffer to send 
 	/// \param[in] length The length of the \a data in bytes
-	/// \param[in] ip The address of the remote host in dotted notation.
-	/// \param[in] port The port number to send to.
-	/// \return 0 on success, nonzero on failure.
-	int SendTo( SOCKET s, const char *data, int length, char ip[ 16 ], unsigned short port );
-	
-	/// Call sendto (UDP obviously)
-	/// \param[in] s the socket
-	/// \param[in] data The byte buffer to send 
-	/// \param[in] length The length of the \a data in bytes
 	/// \param[in] binaryAddress The address of the remote host in binary format.
 	/// \param[in] port The port number to send to.
 	/// \return 0 on success, nonzero on failure.
