@@ -550,7 +550,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 // Description:
 // Returns true if the network threads are running
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-inline bool RakPeer::IsActive( void ) const
+bool RakPeer::IsActive( void ) const
 {
 	return endThreads == false;
 }
@@ -1938,7 +1938,11 @@ void RakPeer::ApplyNetworkSimulator( double maxSendBPS, unsigned short minExtraP
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::IsNetworkSimulatorActive( void )
 {
+#ifndef _RELEASE
 	return _maxSendBPS>0 || _minExtraPing>0 || _extraPingVariance>0;
+#else
+	return false;
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
