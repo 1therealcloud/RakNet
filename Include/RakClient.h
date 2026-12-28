@@ -401,6 +401,7 @@ public:
 private:
 
 	void ResetConnectionData( void );
+	bool HandlePacket( Packet *packet );
 	int GetOtherClientIndexByPlayerID( const PlayerID playerId );
 	int GetFreeOtherClientIndex( void );
 	RakNet::BitStream password;
