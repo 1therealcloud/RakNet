@@ -118,7 +118,7 @@ static void InitDatagramDecryption( unsigned short port )
 		char in = ( char ) value;
 		unsigned char out[ 2 ];
 		int length = 1;
-		EncodeDatagram( out, &in, &length );
+		EncodeDatagram( out, &in, &length, port );
 		datagramDecryptionTable[ out[ 1 ] ] = ( unsigned char ) value;
 	}
 }

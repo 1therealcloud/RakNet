@@ -1,11 +1,7 @@
 /// \file
 /// \brief SA-MP datagram encoding of outgoing packets.
-///
-/// A translation unit of its own in the original: it lies apart from
-/// SocketLayer.obj, between the net code and BitStream.obj.
 
 #include "DatagramEncryption.h"
-#include <string.h>
 
 static const unsigned char datagramEncryptionTable[256] =
 {
@@ -27,50 +23,18 @@ static const unsigned char datagramEncryptionTable[256] =
 	0x78, 0xDF, 0xD0, 0x57, 0x5D, 0x84, 0x41, 0x7E, 0xCE, 0xF7, 0x32, 0xC3, 0xD5, 0x20, 0x0B, 0xA7
 };
 
-static unsigned short datagramPortKey;
-
-// 0x0001f0f0
-static unsigned char DatagramChecksum(const unsigned char *data, int length)
+void EncodeDatagram(unsigned char *output, const char *data, int *length, unsigned short port)
 {
+	const unsigned char key = (unsigned char)(port ^ 0xCCCC);
 	unsigned char checksum = 0;
-	for (int i = 0; i != length; i++)
-		checksum ^= data[i] & 0xAA;
-	return checksum;
-}
-
-// 0x0001f120
-// Even bytes are XORed with evenKey, odd ones with oddKey.
-static void DatagramTransform(unsigned char evenKey, unsigned char oddKey, unsigned char *data, int length)
-{
-	int odd = 0;
-	for (int i = 0; i != length; i++)
+	for (int i = 0; i < *length; i++)
 	{
-		data[i] = datagramEncryptionTable[data[i]];
-		if (odd == 0)
-		{
-			data[i] ^= evenKey;
-			odd = 1;
-		}
-		else
-		{
-			data[i] ^= oddKey;
-			odd--;
-		}
+		const unsigned char value = (unsigned char)data[i];
+		checksum ^= value & 0xAA;
+		output[i + 1] = datagramEncryptionTable[value];
+		if (i & 1)
+			output[i + 1] ^= key;
 	}
-}
-
-// 0x0001f170
-void EncodeDatagram(unsigned char *output, const char *data, int *length)
-{
-	unsigned char key = (unsigned char)datagramPortKey;
-	output[0] = DatagramChecksum((const unsigned char *)data, *length);
-	memcpy(output + 1, data, *length);
-	DatagramTransform(0, key, output + 1, *length);
+	output[0] = checksum;
 	(*length)++;
-}
-
-// 0x0001f1d0
-void SetDatagramPort(unsigned short port)
-{
-	datagramPortKey = port ^ 0xCCCC;
 }

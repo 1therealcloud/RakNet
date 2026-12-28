@@ -355,7 +355,7 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 	unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
 	if ( length >= DATAGRAM_BUFFER_SIZE )
 		return -1;
-	EncodeDatagram( datagramBuffer, data, &length );
+	EncodeDatagram( datagramBuffer, data, &length, port );
 
 	len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 #else

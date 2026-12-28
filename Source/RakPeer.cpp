@@ -31,7 +31,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "PacketEnumerations.h"
-#include "DatagramEncryption.h"
 #include "HuffmanEncodingTree.h"
 #include "PluginInterface.h"
 #include "StringCompressor.h"
@@ -422,11 +421,6 @@ bool RakPeer::Connect( const char* host, unsigned short remotePort, char* passwo
 	// Connecting to ourselves in the same instance of the program?
 	if ( ( strcmp( host, "127.0.0.1" ) == 0 || strcmp( host, "0.0.0.0" ) == 0 ) && remotePort == myPlayerId.port )
 		return false;
-
-#ifndef SAMPSRV
-	// The client's datagrams are encoded with the port of the server
-	SetDatagramPort( remotePort );
-#endif
 
 	return SendConnectionRequest( host, remotePort, passwordData, passwordDataLength );
 }
