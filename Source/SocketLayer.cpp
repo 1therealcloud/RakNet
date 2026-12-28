@@ -124,15 +124,13 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHos
 
 	int sock_opt = 1;
 
+	// No SO_REUSEADDR, it lets another socket take the same port
 #ifdef _WIN32
-	// SO_REUSEADDR lets another process take the port on windows
 	if ( setsockopt( listenSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, ( char * ) & sock_opt, sizeof ( sock_opt ) ) == -1 )
-#else
-	if ( setsockopt( listenSocket, SOL_SOCKET, SO_REUSEADDR, ( char * ) & sock_opt, sizeof ( sock_opt ) ) == -1 )
-#endif
 	{
 		PrintSocketError( "setsockopt(SO_EXCLUSIVEADDRUSE)" );
 	}
+#endif
 
 	// This doubles the max throughput rate
 	sock_opt=1024*256;
