@@ -61,9 +61,9 @@ public:
 	
 	// Creates a bound socket to listen for incoming connections on the specified port
 	/// \param[in] port the port number 
-	/// \param[in] blockingSocket 
+	/// \param[in] forceHostAddress The address to listen at, 0 for all
 	/// \return A new socket used for accepting clients 
-	SOCKET CreateBoundSocket( unsigned short port, bool blockingSocket, const char *forceHostAddress );
+	SOCKET CreateBoundSocket( unsigned short port, const char *forceHostAddress );
 
 	/// Find the address of a host
 	/// \param[in] domainName The host's name or its address in dotted notation

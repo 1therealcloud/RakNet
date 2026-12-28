@@ -67,6 +67,19 @@ extern void ProcessNetworkPacket( const unsigned int binaryAddress, const unsign
 #include <stdio.h>
 #endif
 
+#ifdef _MSC_VER
+#pragma warning( disable : 4100 ) // warning C4100: <variable name> : unreferenced formal parameter
+#endif
+static void PrintSocketError( const char *function )
+{
+#if defined(_WIN32) && defined(_DEBUG)
+	const DWORD error = WSAGetLastError();
+	char message[ 256 ] = "";
+	FormatMessageA( FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, error, 0, message, sizeof( message ), NULL );
+	printf( "%s failed:Error code - %u\n%s", function, ( unsigned int ) error, message );
+#endif
+}
+
 SocketLayer::SocketLayer()
 {
 	if ( socketLayerStarted == false )
@@ -75,17 +88,7 @@ SocketLayer::SocketLayer()
 
 		if ( WSAStartup( MAKEWORD( 2, 2 ), &winsockInfo ) != 0 )
 		{
-#if defined(_WIN32) && defined(_DEBUG)
-			DWORD dwIOError = GetLastError();
-			LPVOID messageBuffer;
-			FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-				NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-				( LPTSTR ) & messageBuffer, 0, NULL );
-			// something has gone wrong here...
-			printf( "WSAStartup failed:Error code - %d\n%s", dwIOError, messageBuffer );
-			//Free the buffer.
-			LocalFree( messageBuffer );
-#endif
+			PrintSocketError( "WSAStartup" );
 		}
 
 #endif
@@ -105,10 +108,7 @@ SocketLayer::~SocketLayer()
 	}
 }
 
-#ifdef _MSC_VER
-#pragma warning( disable : 4100 ) // warning C4100: <variable name> : unreferenced formal parameter
-#endif
-SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket, const char *forceHostAddress )
+SOCKET SocketLayer::CreateBoundSocket( unsigned short port, const char *forceHostAddress )
 {
 	SOCKET listenSocket;
 	sockaddr_in listenerSocketAddress;
@@ -118,18 +118,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 
 	if ( listenSocket == INVALID_SOCKET )
 	{
-#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "socket(...) failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
-
+		PrintSocketError( "socket(...)" );
 		return INVALID_SOCKET;
 	}
 
@@ -142,17 +131,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 	if ( setsockopt( listenSocket, SOL_SOCKET, SO_REUSEADDR, ( char * ) & sock_opt, sizeof ( sock_opt ) ) == -1 )
 #endif
 	{
-#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "setsockopt(SO_EXCLUSIVEADDRUSE) failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
+		PrintSocketError( "setsockopt(SO_EXCLUSIVEADDRUSE)" );
 	}
 
 	// This doubles the max throughput rate
@@ -193,18 +172,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 	// Set broadcast capable
 	if ( setsockopt( listenSocket, SOL_SOCKET, SO_BROADCAST, ( char * ) & sock_opt, sizeof( sock_opt ) ) == -1 )
 	{
-#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "setsockopt(SO_BROADCAST) failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
-
+		PrintSocketError( "setsockopt(SO_BROADCAST)" );
 	}
 
 	// Listen on our designated Port#
@@ -227,17 +195,7 @@ SOCKET SocketLayer::CreateBoundSocket( unsigned short port, bool blockingSocket,
 
 	if ( ret == SOCKET_ERROR )
 	{
-#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "bind(...) failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
+		PrintSocketError( "bind(...)" );
 
 		closesocket( listenSocket );
 		return INVALID_SOCKET;
@@ -343,15 +301,7 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 
 		if ( dwIOError != WSAEINTR )
 		{
-			LPVOID messageBuffer;
-			FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-				NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-				( LPTSTR ) & messageBuffer, 0, NULL );
-			// something has gone wrong here...
-			printf( "recvfrom failed:Error code - %d\n%s", dwIOError, messageBuffer );
-
-			//Free the buffer.
-			LocalFree( messageBuffer );
+			PrintSocketError( "recvfrom" );
 		}
 #endif
 	}
@@ -361,7 +311,7 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 
 SOCKET SocketLayer::CreateWakeSocket( void )
 {
-	SOCKET wakeSocket = CreateBoundSocket( 0, false, "127.0.0.1" );
+	SOCKET wakeSocket = CreateBoundSocket( 0, "127.0.0.1" );
 	if ( wakeSocket == INVALID_SOCKET )
 		return INVALID_SOCKET;
 
@@ -465,18 +415,7 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 	}
 	else if ( dwIOError != WSAEWOULDBLOCK )
 	{
-#if defined(_WIN32) && defined(_DEBUG)
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "sendto failed:Error code - %d\n%s", dwIOError, messageBuffer );
-
-		//Free the buffer.
-		LocalFree( messageBuffer );
-#endif
-
+		PrintSocketError( "sendto" );
 	}
 
 	return dwIOError;
@@ -498,18 +437,7 @@ void SocketLayer::GetMyIP( char ipList[ 10 ][ 16 ] )
 
 	if ( gethostname( ac, sizeof( ac ) ) == SOCKET_ERROR )
 	{
-	#if defined(_WIN32) && defined(_DEBUG)
-		DWORD dwIOError = GetLastError();
-		LPVOID messageBuffer;
-		FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-			( LPTSTR ) & messageBuffer, 0, NULL );
-		// something has gone wrong here...
-		printf( "gethostname failed:Error code - %d\n%s", dwIOError, messageBuffer );
-		//Free the buffer.
-		LocalFree( messageBuffer );
-	#endif
-
+		PrintSocketError( "gethostname" );
 		return ;
 	}
 

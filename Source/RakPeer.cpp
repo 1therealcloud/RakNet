@@ -187,7 +187,7 @@ bool RakPeer::Initialize( unsigned short maxConnections, unsigned short localPor
 
 	if ( connectionSocket == INVALID_SOCKET )
 	{
-		connectionSocket = SocketLayer::Instance()->CreateBoundSocket( localPort, true, forceHostAddress );
+		connectionSocket = SocketLayer::Instance()->CreateBoundSocket( localPort, forceHostAddress );
 
 		if ( connectionSocket == INVALID_SOCKET )
 			return false;
