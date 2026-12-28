@@ -85,8 +85,6 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
         elapsedTime = (time-s->connectionStartTime) / 1000.0f;
         bpsSent = (double) s->totalBitsSent / elapsedTime;
         bpsReceived= (double) s->bitsReceived / elapsedTime;
-        // Native x86 call passes 64-bit BITS_TO_BYTES values to legacy %u fields.
-        // Do not add narrowing casts here: that changes actual vararg layout.
         sprintf(buffer,
             "Bytes sent:\t\t\t\t%u\n"
             "Messages in send buffer:\t\tSP:%u HP:%u MP:%u LP:%u\n"
@@ -124,13 +122,13 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
             "Elapsed time (sec):\t\t\t%.1f\n"
             "KBits per second sent:\t\t\t%.1f\n"
             "KBits per second received:\t\t%.1f\n",
-            BITS_TO_BYTES( s->totalBitsSent ),
+            (unsigned)(BITS_TO_BYTES( s->totalBitsSent )),
 			s->messageSendBuffer[ SYSTEM_PRIORITY ], s->messageSendBuffer[ HIGH_PRIORITY ], s->messageSendBuffer[ MEDIUM_PRIORITY ], s->messageSendBuffer[ LOW_PRIORITY ],
 			s->messagesSent[ SYSTEM_PRIORITY ], s->messagesSent[ HIGH_PRIORITY ], s->messagesSent[ MEDIUM_PRIORITY ], s->messagesSent[ LOW_PRIORITY ],
-			BITS_TO_BYTES( s->messageDataBitsSent[ SYSTEM_PRIORITY ] ), BITS_TO_BYTES( s->messageDataBitsSent[ HIGH_PRIORITY ] ), BITS_TO_BYTES( s->messageDataBitsSent[ MEDIUM_PRIORITY ] ), BITS_TO_BYTES( s->messageDataBitsSent[ LOW_PRIORITY ] ),
-			BITS_TO_BYTES( s->messageTotalBitsSent[ SYSTEM_PRIORITY ] - s->messageDataBitsSent[ SYSTEM_PRIORITY ] ), BITS_TO_BYTES( s->messageTotalBitsSent[ HIGH_PRIORITY ] - s->messageDataBitsSent[ HIGH_PRIORITY ] ), BITS_TO_BYTES( s->messageTotalBitsSent[ MEDIUM_PRIORITY ] - s->messageDataBitsSent[ MEDIUM_PRIORITY ] ), BITS_TO_BYTES( s->messageTotalBitsSent[ LOW_PRIORITY ] - s->messageDataBitsSent[ LOW_PRIORITY ] ),
-			BITS_TO_BYTES( s->messageTotalBitsSent[ SYSTEM_PRIORITY ] ), BITS_TO_BYTES( s->messageTotalBitsSent[ HIGH_PRIORITY ] ), BITS_TO_BYTES( s->messageTotalBitsSent[ MEDIUM_PRIORITY ] ), BITS_TO_BYTES( s->messageTotalBitsSent[ LOW_PRIORITY ] ),
-			BITS_TO_BYTES( s->bitsReceived + s->bitsWithBadCRCReceived ), BITS_TO_BYTES( s->bitsReceived ), BITS_TO_BYTES( s->bitsWithBadCRCReceived ),
+			(unsigned)(BITS_TO_BYTES( s->messageDataBitsSent[ SYSTEM_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageDataBitsSent[ HIGH_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageDataBitsSent[ MEDIUM_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageDataBitsSent[ LOW_PRIORITY ] )),
+			(unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ SYSTEM_PRIORITY ] - s->messageDataBitsSent[ SYSTEM_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ HIGH_PRIORITY ] - s->messageDataBitsSent[ HIGH_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ MEDIUM_PRIORITY ] - s->messageDataBitsSent[ MEDIUM_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ LOW_PRIORITY ] - s->messageDataBitsSent[ LOW_PRIORITY ] )),
+			(unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ SYSTEM_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ HIGH_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ MEDIUM_PRIORITY ] )), (unsigned)(BITS_TO_BYTES( s->messageTotalBitsSent[ LOW_PRIORITY ] )),
+			(unsigned)(BITS_TO_BYTES( s->bitsReceived + s->bitsWithBadCRCReceived )), (unsigned)(BITS_TO_BYTES( s->bitsReceived )), (unsigned)(BITS_TO_BYTES( s->bitsWithBadCRCReceived )),
 			s->packetsReceived + s->packetsWithBadCRCReceived, s->packetsReceived, s->packetsWithBadCRCReceived,
 			s->acknowlegementsReceived + s->duplicateAcknowlegementsReceived, s->acknowlegementsReceived, s->duplicateAcknowlegementsReceived,
 			s->messagesReceived + s->invalidMessagesReceived + s->duplicateMessagesReceived, s->messagesReceived, s->invalidMessagesReceived, s->duplicateMessagesReceived,
@@ -139,17 +137,17 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
 			s->acknowlegementsSent,
 			s->acknowlegementsPending,
 			s->messagesOnResendQueue,
-			BITS_TO_BYTES( s->acknowlegementBitsSent ),
+			(unsigned)(BITS_TO_BYTES( s->acknowlegementBitsSent )),
 			s->packetsContainingOnlyAcknowlegements,
 			s->packetsContainingOnlyAcknowlegementsAndResends,
 			s->messageResends,
-			BITS_TO_BYTES( s->messageDataBitsResent ),
-			BITS_TO_BYTES( s->messagesTotalBitsResent - s->messageDataBitsResent ),
-			BITS_TO_BYTES( s->messagesTotalBitsResent ),
+			(unsigned)(BITS_TO_BYTES( s->messageDataBitsResent )),
+			(unsigned)(BITS_TO_BYTES( s->messagesTotalBitsResent - s->messageDataBitsResent )),
+			(unsigned)(BITS_TO_BYTES( s->messagesTotalBitsResent )),
 			s->numberOfSplitMessages,
 			s->numberOfUnsplitMessages,
 			s->totalSplits,
-			BITS_TO_BYTES( s->encryptionBitsSent ),
+			(unsigned)(BITS_TO_BYTES( s->encryptionBitsSent )),
 			s->sequencedMessagesOutOfOrder,
 			s->sequencedMessagesInOrder,
 			s->orderedMessagesOutOfOrder,
