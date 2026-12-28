@@ -126,10 +126,6 @@ public:
 	// Set outgoing lag and packet loss properties
 	void ApplyNetworkSimulator( double _maxSendBPS, RakNetTime _minExtraPing, RakNetTime _extraPingVariance );
 
-	/// Returns if you previously called ApplyNetworkSimulator
-	/// \return If you previously called ApplyNetworkSimulator
-	bool IsNetworkSimulatorActive( void );
-
 	void SetSplitMessageProgressInterval(int interval);
 	void SetUnreliableTimeout(RakNetTime timeoutMS);
 
@@ -138,12 +134,10 @@ private:
 	/// Generates a datagram (coalesced packets)
 	/// \param[out] output The resulting BitStream
 	/// \param[in] Current MTU size
-	/// \param[out] reliableDataSent Set to true or false as a return value as to if reliable data was sent.
 	/// \param[in] time Current time
 	/// \param[in] playerId Who we are sending to
 	/// \param[in] messageHandlerList A list of registered plugins
-	/// \return The number of messages sent
-	unsigned GenerateDatagram( RakNet::BitStream *output, int MTUSize, bool *reliableDataSent, RakNetTimeNS time, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList );
+	void GenerateDatagram( RakNet::BitStream *output, int MTUSize, RakNetTimeNS time, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList );
 
 	/// Send the contents of a bitstream to the socket
 	/// \param[in] s The socket used for sending data
@@ -200,16 +194,10 @@ private:
 	void AddToOrderingList( InternalPacket * internalPacket );
 
 	/// Inserts a packet into the resend list in order
-	void InsertPacketIntoResendList( InternalPacket *internalPacket, RakNetTimeNS time, bool makeCopyOfInternalPacket, bool firstResend );
+	void InsertPacketIntoResendList( InternalPacket *internalPacket, RakNetTimeNS time, bool firstResend );
 
 	/// Memory handling
-	void FreeMemory( bool freeAllImmediately );
-
-	/// Memory handling
-	void FreeThreadedMemory( void );
-
-	/// Memory handling
-	void FreeThreadSafeMemory( void );
+	void FreeMemory( void );
 
 	// Initialize the variables
 	void InitializeVariables( void );
@@ -219,9 +207,6 @@ private:
 
 	/// How many elements are waiting to be resent?
 	unsigned int GetResendListDataSize(void) const;
-
-	/// Update all memory which is not threadsafe
-	void UpdateThreadedMemory(void);
 
 	/// Ordered packets waiting for the ones before them, by the ordering channel and index
 	std::map<unsigned char, std::map<OrderingIndexType, InternalPacket*> > orderingList;
@@ -278,9 +263,6 @@ private:
 
 	unsigned sendPacketCount, receivePacketCount;
 	RakNetTimeNS ackTimeIncrement;
-
-	///This variable is so that free memory can be called by only the update thread so we don't have to mutex things so much
-	bool freeThreadedMemoryOnNextUpdate;
 
 #ifndef _RELEASE
 	struct DataAndTime

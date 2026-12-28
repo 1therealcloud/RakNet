@@ -2827,14 +2827,6 @@ void RakPeer::WakeNetworkThread(void)
 #ifdef _MSC_VER
 #pragma warning( disable : 4100 ) // warning C4100: <variable name> : unreferenced formal parameter
 #endif
-#ifdef _WIN32
-void __stdcall ProcessPortUnreachable( unsigned int binaryAddress, unsigned short port, RakPeer *rakPeer )
-#else
-void ProcessPortUnreachable( unsigned int binaryAddress, unsigned short port, RakPeer *rakPeer )
-#endif
-{
-	
-}
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // for samp compatibility: the client version of the receive handler.
 // It drops the message handler notifications around the open connection request,

@@ -71,7 +71,6 @@ static const RakNetTimeNS MAX_TIME_TO_SAMPLE=250000; // How many ns to sample th
 //-------------------------------------------------------------------------------------------------------
 ReliabilityLayer::ReliabilityLayer() : updateBitStream( DEFAULT_MTU_SIZE )   // preallocate the update bitstream so we can avoid a lot of reallocs at runtime
 {
-	freeThreadedMemoryOnNextUpdate = false;
 #ifdef _DEBUG
 	// Wait longer to disconnect in debug so I don't get disconnected while tracing
 	timeoutTime=30000;
@@ -94,7 +93,7 @@ ReliabilityLayer::ReliabilityLayer() : updateBitStream( DEFAULT_MTU_SIZE )   // 
 //-------------------------------------------------------------------------------------------------------
 ReliabilityLayer::~ReliabilityLayer()
 {
-	FreeMemory( true ); // Free all memory immediately
+	FreeMemory();
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -102,7 +101,7 @@ ReliabilityLayer::~ReliabilityLayer()
 //-------------------------------------------------------------------------------------------------------
 void ReliabilityLayer::Reset( bool resetVariables )
 {
-	FreeMemory( true ); // true because making a memory reset pending in the update cycle causes resets after reconnects.  Instead, just call Reset from a single thread
+	FreeMemory(); // Call Reset from a single thread
 	if (resetVariables)
 		InitializeVariables();
 }
@@ -176,25 +175,7 @@ void ReliabilityLayer::InitializeVariables( void )
 //-------------------------------------------------------------------------------------------------------
 // Frees all allocated memory
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::FreeMemory( bool freeAllImmediately )
-{
-	if ( freeAllImmediately )
-	{
-		FreeThreadedMemory();
-		FreeThreadSafeMemory();
-	}
-	else
-	{
-		FreeThreadSafeMemory();
-		freeThreadedMemoryOnNextUpdate = true;
-	}
-}
-
-void ReliabilityLayer::FreeThreadedMemory( void )
-{
-}
-
-void ReliabilityLayer::FreeThreadSafeMemory( void )
+void ReliabilityLayer::FreeMemory( void )
 {
 	unsigned i,j;
 	InternalPacket *internalPacket;
@@ -297,7 +278,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 	const int acksLimit = GetAcksLimit();
 #endif
     const RakNetTime receiveTime = RakNet::GetTime();
-	UpdateThreadedMemory();
 
 	RakNet::BitStream socketData( (unsigned char*) buffer, length, false ); // Convert the incoming data to a bitstream for easy parsing
 	time = RakNet::GetTimeNS();
@@ -745,10 +725,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 //-------------------------------------------------------------------------------------------------------
 int ReliabilityLayer::Receive( unsigned char **data )
 {
-	// Wait until the clear occurs
-	if (freeThreadedMemoryOnNextUpdate)
-		return 0;
-
 	InternalPacket * internalPacket;
 
 	if ( outputQueue.size() > 0 )
@@ -903,9 +879,6 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 		availableBandwidth = currentBandwidth;
 	lastUpdateTime=time;
 
-	bool reliableDataSent;
-	UpdateThreadedMemory();
-
 	if (time >= nextStatisticsSnapshotTime)
 	{
 		nextStatisticsSnapshotTime=time+100000;
@@ -929,7 +902,7 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 	while ( availableBandwidth > requiredBuffer )
 	{
 		updateBitStream.Reset();
-		GenerateDatagram( &updateBitStream, MTUSize, &reliableDataSent, time, playerId, messageHandlerList );
+		GenerateDatagram( &updateBitStream, MTUSize, time, playerId, messageHandlerList );
 		if ( updateBitStream.GetNumberOfBitsUsed() > 0 )
 		{
 #ifndef _RELEASE
@@ -1117,29 +1090,24 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 //-------------------------------------------------------------------------------------------------------
 // Generates a datagram (coalesced packets)
 //-------------------------------------------------------------------------------------------------------
-unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize, bool *reliableDataSent, RakNetTimeNS time, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList  )
+void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize, RakNetTimeNS time, PlayerID playerId, std::vector<PluginInterface*> &messageHandlerList )
 {
 	InternalPacket * internalPacket;
 	int maxDataBitSize;
-	int reliableBits = 0;
 	int nextPacketBitLength;
 	unsigned i, messageHandlerIndex;
-	bool isReliable, onlySendUnreliable;
+	bool isReliable;
 	bool writeFalseToHeader;
-	unsigned messagesSent=0;
 
 	maxDataBitSize = MTUSize - UDP_HEADER_SIZE;
 
 	maxDataBitSize <<= 3;
-
-	*reliableDataSent = false;
 
 	if (time > nextAckTime)
 	{
 		if (acknowlegements.Size()>0)
 		{
 			output->Write(true);
-			messagesSent++;
 			statistics.acknowlegementBitsSent +=acknowlegements.Serialize(output, (MTUSize-UDP_HEADER_SIZE)*8-1, true);
 			if (acknowlegements.Size()==0)
 				nextAckTime=time; // for samp compatibility: no ping delay
@@ -1206,9 +1174,6 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			}
 			statistics.messagesTotalBitsResent += WriteToBitStreamFromInternalPacket( output, internalPacket );
 			internalPacket->packetNumber=sendPacketCount;
-			messagesSent++;
-
-			*reliableDataSent = true;
 
 			statistics.packetsContainingOnlyAcknowlegementsAndResends++;
 
@@ -1222,7 +1187,7 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 
 			// Put the packet back into the resend list at the correct spot
 			// Don't make a copy since I'm reinserting an allocated struct
-			InsertPacketIntoResendList( internalPacket, time, false, false );
+			InsertPacketIntoResendList( internalPacket, time, false );
 
 		}
 		else
@@ -1230,9 +1195,6 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			break;
 		}
 	}
-
-
-	onlySendUnreliable = false;
 
 
 	// From highest to lowest priority, fill up the output bitstream from the send lists
@@ -1293,19 +1255,16 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			}
 			statistics.messageTotalBitsSent[ i ] += WriteToBitStreamFromInternalPacket( output, internalPacket );
 			internalPacket->packetNumber=sendPacketCount;
-			messagesSent++;
 
 			if ( isReliable )
 			{
 				// Reliable packets are saved to resend later
-				reliableBits += internalPacket->dataBitLength;
 				internalPacket->sendTime = time;
 				internalPacket->resent = false;
 				internalPacket->nextActionTime = time + ackTimeIncrement;
 				internalPacket->histogramMarker=histogramReceiveMarker;
 				resendList.emplace( internalPacket->messageNumber, internalPacket );
-				InsertPacketIntoResendList( internalPacket, time, false, true);
-				*reliableDataSent = true;
+				InsertPacketIntoResendList( internalPacket, time, true );
 			}
 			else
 			{
@@ -1322,8 +1281,6 @@ END_OF_GENERATE_FRAME:
 
 	if (output->GetNumberOfBitsUsed()>0)
 		sendPacketCount++;
-
-	return messagesSent;
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -1375,18 +1332,12 @@ void ReliabilityLayer::SetUnreliableTimeout(RakNetTime timeoutMS)
 unsigned ReliabilityLayer::RemovePacketFromResendListAndDeleteOlderReliableSequenced( const MessageNumberType messageNumber, RakNetTimeNS time )
 {
 	InternalPacket * internalPacket;
-	PacketReliability reliability; // What type of reliability algorithm to use with this packet
-	unsigned char orderingChannel; // What ordering channel this packet is on, if the reliability type uses ordering channels
-	OrderingIndexType orderingIndex; // The ID used as identification for ordering channels
 
 	auto acked=resendList.find(messageNumber);
 	if (acked!=resendList.end())
 	{
 		internalPacket = acked->second;
 		resendList.erase(acked);
-		reliability = internalPacket->reliability;
-		orderingChannel = internalPacket->orderingChannel;
-		orderingIndex = internalPacket->orderingIndex;
 		internalPacket->nextActionTime=0; // Will be freed in the update function
 		return internalPacket->histogramMarker;
 
@@ -1584,13 +1535,6 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 
 	// Read the packet number (2 bytes)
 	bitStreamSucceeded = bitStream->Read( internalPacket->messageNumber );
-
-
-	if ( bitStreamSucceeded == false )
-	{
-		internalPacketPool.ReleasePointer( internalPacket );
-		return 0;
-	}
 
 
 	if ( bitStreamSucceeded == false )
@@ -2037,7 +1981,7 @@ void ReliabilityLayer::AddToOrderingList( InternalPacket * internalPacket )
 //-------------------------------------------------------------------------------------------------------
 // Inserts a packet into the resend list in order
 //-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacket, RakNetTimeNS time, bool makeCopyOfInternalPacket, bool firstResend )
+void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacket, RakNetTimeNS time, bool firstResend )
 {
 	// lastAckTime is the time we last got an acknowledgment - however we also initialize the value if this is the first resend and
 	// either we never got an ack before or we are inserting into an empty resend queue
@@ -2046,19 +1990,9 @@ void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacke
 		lastAckTime = time; // Start the timer for the ack of this packet if we aren't already waiting for an ack
 	}
 
-	if (makeCopyOfInternalPacket)
-	{
-		InternalPacket *pool=internalPacketPool.GetPointer();
-		memcpy(pool, internalPacket, sizeof(InternalPacket));
-		resendQueue.push_back( pool );
-	}
-	else
-	{
-		assert(internalPacket->nextActionTime!=0);
+	assert(internalPacket->nextActionTime!=0);
 
-		resendQueue.push_back( internalPacket );
-	}
-
+	resendQueue.push_back( internalPacket );
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -2145,18 +2079,6 @@ unsigned int ReliabilityLayer::GetResendListDataSize(void) const
 {
 	// Not accurate but thread-safe.
 	return (unsigned int)resendList.size();
-}
-
-//-------------------------------------------------------------------------------------------------------
-// Process threaded commands
-//-------------------------------------------------------------------------------------------------------
-void ReliabilityLayer::UpdateThreadedMemory(void)
-{
-	if ( freeThreadedMemoryOnNextUpdate )
-	{
-		freeThreadedMemoryOnNextUpdate = false;
-		FreeThreadedMemory();
-	}
 }
 
 #ifdef _MSC_VER

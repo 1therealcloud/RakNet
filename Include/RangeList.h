@@ -144,18 +144,6 @@ namespace DataStructures
 
 			return;
 		}
-		else if (index == ranges[insertionIndex].maxIndex+1)
-		{
-			// Increase maxIndex and join right
-			ranges[insertionIndex].maxIndex++;
-			if (insertionIndex<ranges.size()-1 && ranges[insertionIndex+1].minIndex==ranges[insertionIndex].maxIndex+1)
-			{
-				ranges[insertionIndex+1].minIndex=ranges[insertionIndex].minIndex;
-				ranges.erase(ranges.begin()+insertionIndex);
-			}
-
-			return;
-		}
 	}
 
 	template <class range_type>

@@ -537,11 +537,9 @@ public:
 protected:
 
 #ifdef _WIN32
-	friend void __stdcall ProcessPortUnreachable( const unsigned int binaryAddress, const unsigned short port, RakPeer *rakPeer );
 	friend void __stdcall ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
 	friend unsigned __stdcall UpdateNetworkLoop( LPVOID arguments );
 #else
-	friend void ProcessPortUnreachable( const unsigned int binaryAddress, const unsigned short port, RakPeer *rakPeer );
 	friend void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
 	friend void* UpdateNetworkLoop( void* arguments );
 #endif

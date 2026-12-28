@@ -62,12 +62,6 @@ extern void __stdcall ProcessNetworkPacket( const unsigned int binaryAddress, co
 extern void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned short port, const char *data, const int length, RakPeer *rakPeer );
 #endif
 
-#ifdef _WIN32
-extern void __stdcall ProcessPortUnreachable( const unsigned int binaryAddress, const unsigned short port, RakPeer *rakPeer );
-#else
-extern void ProcessPortUnreachable( const unsigned int binaryAddress, const unsigned short port, RakPeer *rakPeer );
-#endif
-
 #ifdef _DEBUG
 #include <stdio.h>
 #endif
@@ -344,32 +338,18 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer, int *errorCode )
 		{
 			return SOCKET_ERROR;
 		}
-		if ( dwIOError == WSAECONNRESET )
+
+		if ( dwIOError != WSAEINTR )
 		{
-#if defined(_DEBUG)
-#endif
+			LPVOID messageBuffer;
+			FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+				NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
+				( LPTSTR ) & messageBuffer, 0, NULL );
+			// something has gone wrong here...
+			printf( "recvfrom failed:Error code - %d\n%s", dwIOError, messageBuffer );
 
-
-			unsigned short portnum=0;
-			ProcessPortUnreachable(sa.sin_addr.s_addr, portnum, rakPeer);
-			return SOCKET_ERROR;
-		}
-		else
-		{
-#if defined(_DEBUG)
-			if ( dwIOError != WSAEINTR )
-			{
-				LPVOID messageBuffer;
-				FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-					NULL, dwIOError, MAKELANGID( LANG_NEUTRAL, SUBLANG_DEFAULT ),  // Default language
-					( LPTSTR ) & messageBuffer, 0, NULL );
-				// something has gone wrong here...
-				printf( "recvfrom failed:Error code - %d\n%s", dwIOError, messageBuffer );
-
-				//Free the buffer.
-				LocalFree( messageBuffer );
-			}
-#endif
+			//Free the buffer.
+			LocalFree( messageBuffer );
 		}
 #endif
 	}
