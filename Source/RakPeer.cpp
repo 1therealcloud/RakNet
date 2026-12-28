@@ -2445,6 +2445,7 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
     RPCParameters rpcParms;
     rpcParms.recipient = this;
     rpcParms.sender = playerId;
+    rpcParms.replyToSender = 0;
 
     incomingBitStream.IgnoreBits( 8 );
     if ( (unsigned char)data[0] == ID_TIMESTAMP )

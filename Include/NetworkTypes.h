@@ -195,10 +195,7 @@ struct RPCParameters
 	/// Which instance of RakPeer (or a derived RakServer or RakClient) got this call
 	RakPeerInterface *recipient;
 
-	/// You can return values from RPC calls by writing them to this BitStream.
-	/// This is only sent back if the RPC call originally passed a BitStream to receive the reply.
-	/// If you do so and your send is reliable, it will block until you get a reply or you get disconnected from the system you are sending to, whichever is first.
-	/// If your send is not reliable, it will block for triple the ping time, or until you are disconnected, or you get a reply, whichever is first.
+	/// Always 0, there are no replies. Stays for the layout
 	RakNet::BitStream *replyToSender;
 };
 
