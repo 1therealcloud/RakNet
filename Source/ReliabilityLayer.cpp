@@ -166,7 +166,6 @@ void ReliabilityLayer::InitializeVariables( void )
 	resetReceivedPackets=true;
 	sendPacketCount=receivePacketCount=0;
 	SetPing( 1000 );
-	resendList.Preallocate(RESEND_TREE_ORDER*2);
 }
 
 //-------------------------------------------------------------------------------------------------------
@@ -231,8 +230,7 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 
 	orderingList.Clear();
 
-	//resendList.ForEachData(DeleteInternalPacket);
-	resendList.Clear();
+	resendList.clear();
 	while ( resendQueue.Size() )
 	{
 		// The resend Queue can have NULL pointer holes.  This is so we can deallocate blocks without having to compress the array
@@ -369,7 +367,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 //				internalPacketPool.ReleasePointer( internalPacket );
 
 
-				if ( resendList.IsEmpty() )
+				if ( resendList.empty() )
 				{
 					lastAckTime = 0; // Not resending anything so clear this var so we don't drop the connection on not getting any more acks
 				}
@@ -1023,7 +1021,7 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 
 	// Due to thread vagarities and the way I store the time to avoid slow calls to RakNet::GetTime
 	// time may be less than lastAck
-	if ( resendList.IsEmpty()==false && time > lastAckTime && lastAckTime && time - lastAckTime > (RakNetTimeNS)timeoutTime*1000 )
+	if ( resendList.empty()==false && time > lastAckTime && lastAckTime && time - lastAckTime > (RakNetTimeNS)timeoutTime*1000 )
 	{
 		// SHOW - dead connection
 		// printf("The connection has been lost.\n");
@@ -1426,7 +1424,7 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 				reliableBits += internalPacket->dataBitLength;
 				internalPacket->nextActionTime = time + ackTimeIncrement;
 				internalPacket->histogramMarker=histogramReceiveMarker;
-				resendList.Insert( internalPacket->messageNumber, internalPacket);
+				resendList.emplace( internalPacket->messageNumber, internalPacket );
 				//printf("ackTimeIncrement=%i\n", ackTimeIncrement/1000);
 				InsertPacketIntoResendList( internalPacket, time, false, true);
 				*reliableDataSent = true;
@@ -1469,7 +1467,7 @@ bool ReliabilityLayer::IsDataWaiting(void)
 	}
 
 	// Incomplete incoming data does not count, it may never complete
-	return acknowlegements.Size() > 0 || resendList.IsEmpty()==false || outputQueue.Size() > 0;
+	return acknowlegements.Size() > 0 || resendList.empty()==false || outputQueue.Size() > 0;
 }
 
 bool ReliabilityLayer::AreAcksWaiting(void)
@@ -1551,10 +1549,11 @@ unsigned ReliabilityLayer::RemovePacketFromResendListAndDeleteOlderReliableSeque
 	OrderingIndexType orderingIndex; // The ID used as identification for ordering channels
 //	unsigned j;
 
-	bool deleted;
-	deleted=resendList.Delete(messageNumber, internalPacket);
-	if (deleted)
+	auto acked=resendList.find(messageNumber);
+	if (acked!=resendList.end())
 	{
+		internalPacket = acked->second;
+		resendList.erase(acked);
 		reliability = internalPacket->reliability;
 		orderingChannel = internalPacket->orderingChannel;
 		orderingIndex = internalPacket->orderingIndex;
@@ -2387,7 +2386,7 @@ void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacke
 {
 	// lastAckTime is the time we last got an acknowledgment - however we also initialize the value if this is the first resend and
 	// either we never got an ack before or we are inserting into an empty resend queue
-	if ( firstResend && (lastAckTime == 0 || resendList.IsEmpty()))
+	if ( firstResend && (lastAckTime == 0 || resendList.empty()))
 	{
 		lastAckTime = time; // Start the timer for the ack of this packet if we aren't already waiting for an ack
 	}
@@ -2520,7 +2519,7 @@ unsigned int ReliabilityLayer::GetResendListDataSize(void) const
 	*/
 
 	// Not accurate but thread-safe.  The commented version might crash if the queue is cleared while we loop through it
-	return resendList.Size();
+	return (unsigned int)resendList.size();
 }
 
 //-------------------------------------------------------------------------------------------------------

@@ -29,7 +29,6 @@
 #include "InternalPacketPool.h"
 #include "RakNetStatistics.h"
 #include "DS_RangeList.h"
-#include "DS_BPlusTree.h"
 #include "SimpleMutex.h"
 #include <atomic>
 #include <map>
@@ -41,8 +40,6 @@ class PluginInterface;
 
 /// Number of ordered streams available. You can use up to 32 ordered streams
 #define NUMBER_OF_ORDERED_STREAMS 32 // 2^5
-
-#define RESEND_TREE_ORDER 32
 
 #include "BitStream.h"
 
@@ -265,7 +262,7 @@ private:
 	std::atomic<int> splitMessageProgressInterval;
 	std::atomic<RakNetTimeNS> unreliableTimeout;
 	
-	DataStructures::BPlusTree<MessageNumberType, InternalPacket*, RESEND_TREE_ORDER> resendList;
+	std::map<MessageNumberType, InternalPacket*> resendList;
 	DataStructures::Queue<InternalPacket*> resendQueue;
 	
 	DataStructures::Queue<InternalPacket*> sendPacketSet[ NUMBER_OF_PRIORITIES ];
