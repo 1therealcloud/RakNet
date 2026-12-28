@@ -208,27 +208,15 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 
 	outputQueue.ClearAndForceAllocation( 32 );
 
-	for ( i = 0; i < orderingList.Size(); i++ )
+	for (auto &channel : orderingList)
 	{
-		if ( orderingList[ i ] )
+		for (auto &waiting : channel.second)
 		{
-			DataStructures::LinkedList<InternalPacket*>* theList = orderingList[ i ];
-
-			if ( theList )
-			{
-				while ( theList->Size() )
-				{
-					internalPacket = orderingList[ i ]->Pop();
-					delete [] internalPacket->data;
-					internalPacketPool.ReleasePointer( internalPacket );
-				}
-
-				delete theList;
-			}
+			delete [] waiting.second->data;
+			internalPacketPool.ReleasePointer( waiting.second );
 		}
 	}
-
-	orderingList.Clear();
+	orderingList.clear();
 
 	resendList.clear();
 	while ( resendQueue.Size() )
@@ -292,8 +280,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 	//int numberOfAcksInFrame = 0;
 	RakNetTimeNS time;
-	bool indexFound;
-	int count, size;
 	MessageNumberType holeCount;
 	unsigned i;
 	unsigned ackedHistogramCounter;
@@ -665,8 +651,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 				if ( waitingForOrderedPacketReadIndex[ internalPacket->orderingChannel ] == internalPacket->orderingIndex )
 				{
-					// Get the list to hold ordered packets for this stream
-					DataStructures::LinkedList<InternalPacket*> *orderingListAtOrderingStream;
 					unsigned char orderingChannelCopy = internalPacket->orderingChannel;
 
 					statistics.orderedMessagesInOrder++;
@@ -681,41 +665,18 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 					// Wait for the next ordered packet in sequence
 					waitingForOrderedPacketReadIndex[ orderingChannelCopy ] ++; // This wraps
 
-					orderingListAtOrderingStream = GetOrderingListAtOrderingStream( orderingChannelCopy );
-
-					if ( orderingListAtOrderingStream != 0)
+					// Push the ones that were waiting for this one
+					auto channel = orderingList.find( orderingChannelCopy );
+					if ( channel != orderingList.end() )
 					{
-						while ( orderingListAtOrderingStream->Size() > 0 )
+						auto next = channel->second.find( waitingForOrderedPacketReadIndex[ orderingChannelCopy ] );
+						while ( next != channel->second.end() )
 						{
-							// Cycle through the list until nothing is found
-							orderingListAtOrderingStream->Beginning();
-							indexFound=false;
-							size=orderingListAtOrderingStream->Size();
-							count=0;
-
-							while (count++ < size)
-							{
-								if ( orderingListAtOrderingStream->Peek()->orderingIndex == waitingForOrderedPacketReadIndex[ orderingChannelCopy ] )
-								{
-									/*
-									RakNet::BitStream temp(orderingListAtOrderingStream->Peek()->data, BITS_TO_BYTES(orderingListAtOrderingStream->Peek()->dataBitLength), false);
-									temp.IgnoreBits(8);
-									unsigned int receivedPacketNumber=0;
-									temp.Read(receivedPacketNumber);
-									printf("Receive: receivedPacketNumber=%i orderingIndex=%i waitingFor=%i\n", receivedPacketNumber, orderingListAtOrderingStream->Peek()->orderingIndex, waitingForOrderedPacketReadIndex[ orderingChannelCopy ]);
-									*/
-
-									//printf("Pushing delayed packet %i with ordering index %i. outputQueue.Size()==%i\n", orderingListAtOrderingStream->Peek()->messageNumber, orderingListAtOrderingStream->Peek()->orderingIndex, outputQueue.Size() );
-									outputQueue.Push( orderingListAtOrderingStream->Pop() );
-									waitingForOrderedPacketReadIndex[ orderingChannelCopy ]++; // This wraps at 255
-									indexFound=true;
-								}
-								else
-									(*orderingListAtOrderingStream)++;
-							}
-
-							if (indexFound==false)
-								break;
+							//printf("Pushing delayed packet %i with ordering index %i. outputQueue.Size()==%i\n", next->second->messageNumber, next->second->orderingIndex, outputQueue.Size() );
+							outputQueue.Push( next->second );
+							channel->second.erase( next );
+							waitingForOrderedPacketReadIndex[ orderingChannelCopy ]++; // This wraps
+							next = channel->second.find( waitingForOrderedPacketReadIndex[ orderingChannelCopy ] );
 						}
 					}
 
@@ -735,11 +696,11 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 					}
 
 #ifdef SAMPSRV
-					DataStructures::LinkedList<InternalPacket*> *outOfOrderList = GetOrderingListAtOrderingStream( internalPacket->orderingChannel );
-					if ( outOfOrderList && outOfOrderList->Size() > messageHoleLimit )
+					auto outOfOrderList = orderingList.find( internalPacket->orderingChannel );
+					if ( outOfOrderList != orderingList.end() && (int)outOfOrderList->second.size() > messageHoleLimit )
 					{
 						logprintf("[warning] Too many out-of-order messages from player %s (%d) Limit: %u (messageholelimit)",
-							playerId.ToString(true), outOfOrderList->Size(), messageHoleLimit);
+							playerId.ToString(true), (int)outOfOrderList->second.size(), messageHoleLimit);
 						delete [] internalPacket->data;
 						internalPacketPool.ReleasePointer( internalPacket );
 						*protocolViolation = true;
@@ -2330,17 +2291,6 @@ InternalPacket * ReliabilityLayer::CreateInternalPacketCopy( InternalPacket *ori
 }
 
 //-------------------------------------------------------------------------------------------------------
-// Get the specified ordering list
-//-------------------------------------------------------------------------------------------------------
-DataStructures::LinkedList<InternalPacket*> *ReliabilityLayer::GetOrderingListAtOrderingStream( unsigned char orderingChannel )
-{
-	if ( orderingChannel >= orderingList.Size() )
-		return 0;
-
-	return orderingList[ orderingChannel ];
-}
-
-//-------------------------------------------------------------------------------------------------------
 // Add the internal packet to the ordering list in order based on order index
 //-------------------------------------------------------------------------------------------------------
 void ReliabilityLayer::AddToOrderingList( InternalPacket * internalPacket )
@@ -2354,29 +2304,12 @@ void ReliabilityLayer::AddToOrderingList( InternalPacket * internalPacket )
 		return;
 	}
 
-	DataStructures::LinkedList<InternalPacket*> *theList;
-
-	if ( internalPacket->orderingChannel >= orderingList.Size() || orderingList[ internalPacket->orderingChannel ] == 0 )
+	if ( orderingList[ internalPacket->orderingChannel ].emplace( internalPacket->orderingIndex, internalPacket ).second == false )
 	{
-		// Need a linked list in this index
-		orderingList.Replace( new DataStructures::LinkedList<InternalPacket*>, 0, internalPacket->orderingChannel );
-		theList=orderingList[ internalPacket->orderingChannel ];
+		// Already have this index
+		delete [] internalPacket->data;
+		internalPacketPool.ReleasePointer( internalPacket );
 	}
-	else
-	{
-		// Have a linked list in this index
-		if ( orderingList[ internalPacket->orderingChannel ]->Size() == 0 )
-		{
-			theList=orderingList[ internalPacket->orderingChannel ];
-		}
-		else
-		{
-			theList = GetOrderingListAtOrderingStream( internalPacket->orderingChannel );
-		}
-	}
-
-	theList->End();
-	theList->Add(internalPacket);
 }
 
 //-------------------------------------------------------------------------------------------------------

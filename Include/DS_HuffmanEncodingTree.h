@@ -20,7 +20,7 @@
 
 #include "BitStream.h"
 #include "Export.h"
-#include "DS_LinkedList.h" 
+#include <list>
 
 struct HuffmanEncodingTreeNode
 {
@@ -72,7 +72,7 @@ private:
 	
 	CharacterEncoding encodingTable[ 256 ];
 	
-	void InsertNodeIntoSortedList( HuffmanEncodingTreeNode * node, DataStructures::LinkedList<HuffmanEncodingTreeNode *> *huffmanEncodingTreeNodeList ) const;
+	void InsertNodeIntoSortedList( HuffmanEncodingTreeNode * node, std::list<HuffmanEncodingTreeNode *> *huffmanEncodingTreeNodeList ) const;
 };
 
 #endif

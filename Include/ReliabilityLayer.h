@@ -20,7 +20,6 @@
 
 #include "SocketLayer.h"
 #include "MTUSize.h"
-#include "DS_LinkedList.h"
 #include "DS_List.h"
 #include "PacketPriority.h"
 #include "DS_Queue.h"
@@ -214,9 +213,6 @@ private:
 	/// Does not copy any split data parameters as that information is always generated does not have any reason to be copied
 	InternalPacket * CreateInternalPacketCopy( InternalPacket *original, int dataByteOffset, int dataByteLength, RakNetTimeNS time );
 
-	/// Get the specified ordering list
-	DataStructures::LinkedList<InternalPacket*> *GetOrderingListAtOrderingStream( unsigned char orderingChannel );
-
 	/// Add the internal packet to the ordering list in order based on order index
 	void AddToOrderingList( InternalPacket * internalPacket );
 
@@ -255,7 +251,8 @@ private:
 
 	void CalculateHistogramAckSize(void);
 
-	DataStructures::List<DataStructures::LinkedList<InternalPacket*>*> orderingList;
+	/// Ordered packets waiting for the ones before them, by the ordering channel and index
+	std::map<unsigned char, std::map<OrderingIndexType, InternalPacket*> > orderingList;
 	DataStructures::Queue<InternalPacket*> outputQueue;
 	DataStructures::RangeList<MessageNumberType> acknowlegements;
 	RakNetTimeNS nextAckTime;
