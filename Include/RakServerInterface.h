@@ -71,7 +71,7 @@ public:
 	/// \param[in] priority See PacketPriority
 	/// \param[in] reliability See PacketReliabilty
 	/// \param[in] orderingChannel The ordering channel to use, from 0 to 31.  Ordered or sequenced packets sent on the channel arrive ordered or sequence in relation to each other.  See the manual for more details on this.
-	/// \param[in] playerId Who to send to.  Specify UNASSIGNED_PLAYER_ID to designate all connected systems.
+	/// \param[in] playerId Who to send to, or in the case of broadcasting who not to send it to.  Use UNASSIGNED_PLAYER_ID to specify none
 	/// \param[in] broadcast Whether to send to everyone or not.  If true, then the meaning of \a playerId changes to mean who NOT to send to.
 	/// \return Returns false on failure, true on success	
 	virtual bool Send( const char *data, const int length, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast )=0;
@@ -82,7 +82,7 @@ public:
 	/// \param[in] priority See PacketPriority
 	/// \param[in] reliability See PacketReliabilty
 	/// \param[in] orderingChannel The ordering channel to use, from 0 to 31.  Ordered or sequenced packets sent on the channel arrive ordered or sequence in relation to each other.  See the manual for more details on this.
-	/// \param[in] playerId Who to send to.  Specify UNASSIGNED_PLAYER_ID to designate all connected systems.
+	/// \param[in] playerId Who to send to, or in the case of broadcasting who not to send it to.  Use UNASSIGNED_PLAYER_ID to specify none
 	/// \param[in] broadcast Whether to send to everyone or not.  If true, then the meaning of \a playerId changes to mean who NOT to send to.
 	/// \return Returns false on failure, true on success	
 	virtual bool Send( RakNet::BitStream *bitStream, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast )=0;
@@ -140,21 +140,21 @@ public:
 	/// \return The ping time for this player, or -1
 	virtual int GetAveragePing( const PlayerID playerId )=0;
 	
-	/// Returns the last ping time read for the specific player or -1 if none read yet
+	/// Returns the last ping time read for the specific player, 65535 if none read yet
 	/// \param[in] playerId Which player we are referring to
-	/// \return The last ping time for this player, or -1
+	/// \return The last ping time for this player, or -1 if there is no such player
 	virtual int GetLastPing( const PlayerID playerId )=0;
 	
-	/// Returns the lowest ping time read or -1 if none read yet
+	/// Returns the lowest ping time read, 65535 if none read yet
 	/// \param[in] playerId Which player we are referring to
-	/// \return The lowest ping time for this player, or -1
+	/// \return The lowest ping time for this player, or -1 if there is no such player
 	virtual int GetLowestPing( const PlayerID playerId )=0;
 	
-	/// Ping all players every so often.  This is on by default.  In games where you don't care about ping you can call StopOccasionalPing to save the bandwidth.
+	/// Ping all players every so often.  This is off by default, only the first ping of a player is read.
 	/// This can be called anytime.
 	virtual void StartOccasionalPing( void )=0;
 	
-	/// Stop pinging players every so often.  Players are pinged by default.  In games where you don't care about ping you can call this to save the bandwidthThis will work anytime
+	/// Stop pinging players every so often.  This will work anytime
 	virtual void StopOccasionalPing( void )=0;
 	
 	/// Returns true if the server is currently active
@@ -165,11 +165,11 @@ public:
 	/// return the same output on all systems.
 	/// Keep in mind thisisn't perfectly accurate as there is always a very small chance the numbers will by out of synch.
 	/// You should should confine its use to visual effects or functionality that has a backup method to maintain synchronization.
-	/// If you don't need this functionality and want to save the bandwidth call StopSynchronizedRandomInteger after starting the server
+	/// The server sends it only after StartSynchronizedRandomInteger
 	/// \return A number, which is probably synchronized among all clients and the server.
 	virtual unsigned int GetSynchronizedRandomInteger( void ) const=0;
 	
-	/// Start or restart the synchronized random integer.  This is on by default.  Call StopSynchronizedRandomInteger to stop it keeping the number in synch
+	/// Start or restart the synchronized random integer.  This is off by default.  Call StopSynchronizedRandomInteger to stop it keeping the number in synch
 	virtual void StartSynchronizedRandomInteger( void )=0;
 	
 	/// Stop the synchronized random integer.  Call StartSynchronizedRandomInteger to start it again
@@ -262,12 +262,7 @@ public:
 	/// \param[in] length The length, in bytes, of \a data
 	virtual void SetStaticServerData( const char *data, const int length )=0;
 	
-	/// This sets to true or false whether we want to support relaying of static client data to other connected clients.
-	/// If set to false it saves some bandwdith, however other clients won't know the static client data and attempting to read that data will return garbage.
-	/// Default is false.  This only works for up to 32 players.  Games supporting more than 32 players will have this shut off automatically upon server start and must have it forced back on with this function
-	/// if you do indeed want it.
-	/// \pre This should be called after the server is started in case you want to override when it shuts off at 32 players
-	/// \param[in] b true or false, as you wish to set the function
+	/// Legacy RakNet API. Does nothing, static client data isn't relayed to the other clients
 	virtual void SetRelayStaticClientData( bool b )=0;
 	
 	/// Send the static server data to the specified player.
@@ -308,7 +303,7 @@ public:
 	/// Call this function where 0 <= index < x where x is the value returned by GetNumberOfAddresses()
 	/// Returns a static string filled with the server IP of the specified index.
 	/// Strings returned in no particular order.  You'll have to check every index see which string you want.
-	/// \return  0 on invalid input, otherwise an dotted IP
+	/// \return  An empty string if there is no such address, otherwise a dotted IP
 	virtual const char* GetLocalIP( unsigned int index )=0;
 
 	/// Return the unique address identifier that represents you on the the network and is based on your local IP / port.

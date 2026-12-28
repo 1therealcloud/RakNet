@@ -109,11 +109,11 @@ public:
 	/// Returns the average of all ping times read.
 	virtual int GetAveragePing( void )=0;
 
-	/// Returns the last ping time read
+	/// Returns the last ping time read, 65535 if none read yet or -1 if not connected
 	/// \return last ping value
 	virtual int GetLastPing( void ) const=0;
 
-	/// Returns the lowest ping time read or -1 if none read yet
+	/// Returns the lowest ping time read, 65535 if none read yet or -1 if not connected
 	/// \return lowest ping value 
 	virtual int GetLowestPing( void ) const=0;
 
@@ -121,14 +121,11 @@ public:
 	/// \return -1
 	virtual int GetPlayerPing( const PlayerID playerId )=0;
 
-	/// Ping the server every so often.  This is on by default.
-	/// In games where you don't care about ping you can call StopOccasionalPing to save the bandwidth.
+	/// Ping the server every so often.  This is off by default, only the first ping is read.
 	/// This can be called anytime.
 	virtual void StartOccasionalPing( void )=0;
 
-	/// Stop pinging the server every so often. The server is pinged by
-	///  default.  In games where you don't care about ping you can call
-	///  this to save the bandwidth This will work anytime
+	/// Stop pinging the server every so often.  This will work anytime
 	virtual void StopOccasionalPing( void )=0;
 
 	/// Returns true if the client is connected to a responsive server
@@ -140,7 +137,7 @@ public:
 	/// return the same output on all systems.
 	/// Keep in mind thisisn't perfectly accurate as there is always a very small chance the numbers will by out of synch.
 	/// You should should confine its use to visual effects or functionality that has a backup method to maintain synchronization.
-	/// If you don't need this functionality and want to save the bandwidth call StopSynchronizedRandomInteger after starting the server
+	/// It works only if the server has called StartSynchronizedRandomInteger
 	/// \return A number, which is probably synchronized among all clients and the server.
 	virtual unsigned int GetSynchronizedRandomInteger( void ) const=0;
 
@@ -246,10 +243,8 @@ public:
 	/// automatically sent to clients when the connect. This is useful
 	/// to contain data such as the server name or message of the day.
 	/// Access that struct with this function.  The data is entered as an
-	/// array and stored and returned as a BitStream.  Everytime you call
-	/// GetStaticServerData it resets the read pointer to the start of
-	/// the bitstream.  To do multiple reads without reseting the pointer
-	/// Maintain a pointer copy to the bitstream as in RakNet::BitStream *copy = ...->GetStaticServerData(...)=0;
+	/// array and stored and returned as a BitStream.
+	/// The read pointer stays where it was, call ResetReadPointer to read it again.
 	/// To store a bitstream, use the GetData() and GetNumberOfBytesUsed() methods
 	/// of the bitstream for the 2nd and 3rd parameters
 	/// Note that the server may change at any time the
@@ -261,10 +256,8 @@ public:
 	/// automatically sent to clients when the connect. This is useful
 	/// to contain data such as the server name or message of the day.
 	/// Access that struct with this function.  The data is entered as an
-	/// array and stored and returned as a BitStream.  Everytime you call
-	/// GetStaticServerData it resets the read pointer to the start of
-	/// the bitstream.  To do multiple reads without reseting the pointer
-	/// Maintain a pointer copy to the bitstream as in RakNet::BitStream *copy = ...->GetStaticServerData(...)=0;
+	/// array and stored and returned as a BitStream.
+	/// The read pointer stays where it was, call ResetReadPointer to read it again.
 	/// To store a bitstream, use the GetData() and GetNumberOfBytesUsed() methods
 	/// of the bitstream for the 2nd and 3rd parameters
 	/// Note that the server may change at any time the
@@ -277,9 +270,7 @@ public:
 	/// *** NOTE ** * If you change any data in the struct the server won't reflect this change unless you manually update it
 	/// Do so by calling SendStaticClientDataToServer
 	/// The data is entered as an array and stored and returned as a BitStream.
-	/// Everytime you call GetStaticServerData it resets the read pointer to the start of the bitstream.  To do multiple reads without reseting the pointer
-	/// Maintain a pointer copy to the bitstream as in
-	/// RakNet::BitStream *copy = ...->GetStaticServerData(...)=0;
+	/// The read pointer stays where it was, call ResetReadPointer to read it again.
 	/// To store a bitstream, use the GetData() and GetNumberOfBytesUsed() methods
 	/// of the bitstream for the 2nd and 3rd parameters
 	virtual RakNet::BitStream * GetStaticClientData( const PlayerID playerId )=0;

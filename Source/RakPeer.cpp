@@ -1317,7 +1317,7 @@ int RakPeer::GetAveragePing( const PlayerID playerId )
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Description:
-// Returns the last ping time read for the specific player or -1 if none read yet
+// Returns the last ping time read for the specific player, 65535 if none read yet
 //
 // Parameters:
 // target - whose time to read
@@ -1337,7 +1337,7 @@ int RakPeer::GetLastPing( const PlayerID playerId ) const
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Description:
-// Returns the lowest ping time read or -1 if none read yet
+// Returns the lowest ping time read, 65535 if none read yet
 //
 // Parameters:
 // target - whose time to read

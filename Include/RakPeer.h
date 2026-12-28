@@ -285,14 +285,14 @@ public:
 	/// \return The ping time for this system, or -1
 	int GetAveragePing( const PlayerID playerId );
 
-	/// Returns the last ping time read for the specific system or -1 if none read yet
+	/// Returns the last ping time read for the specific system, 65535 if none read yet
 	/// \param[in] playerId Which system we are referring to
-	/// \return The last ping time for this system, or -1
+	/// \return The last ping time for this system, or -1 if there is no such system
 	int GetLastPing( const PlayerID playerId ) const;
 
-	/// Returns the lowest ping time read or -1 if none read yet
+	/// Returns the lowest ping time read, 65535 if none read yet
 	/// \param[in] playerId Which system we are referring to
-	/// \return The lowest ping time for this system, or -1
+	/// \return The lowest ping time for this system, or -1 if there is no such system
 	int GetLowestPing( const PlayerID playerId ) const;
 
 	/// Ping the remote systems every so often, or not. This is off by default.  Can be called anytime.
