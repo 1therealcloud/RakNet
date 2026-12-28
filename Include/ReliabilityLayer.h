@@ -160,6 +160,14 @@ private:
 	/// Does what the function name says
 	unsigned RemovePacketFromResendListAndDeleteOlderReliableSequenced( const MessageNumberType messageNumber, RakNetTimeNS time );
 
+	/// Keep the average time to an ack and how much it varies
+	/// \param[in] delay How long the last one took
+	void UpdateAckDelay( RakNetTimeNS delay );
+
+	/// Resend sooner what was sent before a datagram that got through
+	/// \param[in] packetNumber The last datagram known to have got through
+	void ResendSkippedMessages( unsigned packetNumber );
+
 	/// Acknowledge receipt of the packet with the specified messageNumber
 	void SendAcknowledgementPacket( const MessageNumberType messageNumber, RakNetTimeNS time );
 
@@ -237,6 +245,7 @@ private:
 	OrderingIndexType waitingForOrderedPacketReadIndex[ NUMBER_OF_ORDERED_STREAMS ], waitingForSequencedPacketReadIndex[ NUMBER_OF_ORDERED_STREAMS ];
 	bool deadConnection;
 	RakNetTime ping;
+	double ackDelay, ackDelayVariance; // In microseconds, only used by the network thread
 	SplitPacketIdType splitPacketId;
 	std::atomic<RakNetTime> timeoutTime; // How long to wait in MS before timing someone out
 	RakNetStatisticsStruct statistics, statisticsSnapshot;

@@ -63,6 +63,10 @@ struct InternalPacket
 	SplitPacketIndexType splitPacketCount;
 	///When this packet was created
 	RakNetTimeNS creationTime;
+	///When this packet was last sent
+	RakNetTimeNS sendTime;
+	///True when it was sent more than once, an acknowledgment doesn't tell for which time it is
+	bool resent;
 	///The next time to take action on this packet
 	RakNetTimeNS nextActionTime;
 	///How many bits the data is

@@ -153,6 +153,7 @@ void ReliabilityLayer::InitializeVariables( void )
 
 	deadConnection = false;
 	lastAckTime = 0;
+	ackDelay = ackDelayVariance = 0;
 
 	lowBandwidth=STARTING_SEND_BPS;
 	histogramStartTime=lastUpdateTime+TIME_TO_NEW_SAMPLE+ping*2*1000;
@@ -287,6 +288,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 	unsigned i;
 	unsigned ackedHistogramCounter;
 	bool hasAcks=false;
+	bool anyMessageAcked=false;
+	unsigned lastAckedPacketNumber=0;
 
 #ifdef SAMPSRV
 	const int messageHoleLimit = GetMessageHoleLimit();
@@ -333,6 +336,18 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				hasAcks=true;
 				++statistics.field_120;
 
+				auto acked=resendList.find(messageNumber);
+				if (acked!=resendList.end() && acked->second->resent==false)
+				{
+					UpdateAckDelay( time-acked->second->sendTime );
+					// The subtraction unsigned overflow is intentional
+					if (anyMessageAcked==false || (int)(acked->second->packetNumber-lastAckedPacketNumber) > 0)
+					{
+						anyMessageAcked=true;
+						lastAckedPacketNumber=acked->second->packetNumber;
+					}
+				}
+
 				ackedHistogramCounter=RemovePacketFromResendListAndDeleteOlderReliableSequenced( messageNumber, time );
 
 
@@ -378,6 +393,9 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 #endif
 
 		}
+
+		if (anyMessageAcked)
+			ResendSkippedMessages( lastAckedPacketNumber );
 	}
 
 
@@ -1194,6 +1212,8 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 
 			statistics.packetsContainingOnlyAcknowlegementsAndResends++;
 
+			internalPacket->sendTime = time;
+			internalPacket->resent = true;
 			internalPacket->nextActionTime = time + ackTimeIncrement;
 			if (time >= histogramStartTime && internalPacket->histogramMarker==histogramReceiveMarker)
 				histogramPlossCount++;
@@ -1279,6 +1299,8 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			{
 				// Reliable packets are saved to resend later
 				reliableBits += internalPacket->dataBitLength;
+				internalPacket->sendTime = time;
+				internalPacket->resent = false;
 				internalPacket->nextActionTime = time + ackTimeIncrement;
 				internalPacket->histogramMarker=histogramReceiveMarker;
 				resendList.emplace( internalPacket->messageNumber, internalPacket );
@@ -1376,6 +1398,48 @@ unsigned ReliabilityLayer::RemovePacketFromResendListAndDeleteOlderReliableSeque
 	}
 
 	return (unsigned)-1;
+}
+
+//-------------------------------------------------------------------------------------------------------
+// Keep the average time to an ack and how much it varies, weighted as in TCP
+//-------------------------------------------------------------------------------------------------------
+void ReliabilityLayer::UpdateAckDelay( RakNetTimeNS delay )
+{
+	if ( ackDelay == 0 )
+	{
+		ackDelay = (double)delay;
+		ackDelayVariance = ackDelay/2;
+		return;
+	}
+
+	const double difference = (double)delay - ackDelay;
+	ackDelayVariance += ( ( difference < 0 ? -difference : difference ) - ackDelayVariance )/4;
+	ackDelay += difference/8;
+}
+
+//-------------------------------------------------------------------------------------------------------
+// A later datagram got through, so what was sent before it and has no ack is most likely lost.
+// The wait leaves time for datagrams that come in another order
+//-------------------------------------------------------------------------------------------------------
+void ReliabilityLayer::ResendSkippedMessages( unsigned packetNumber )
+{
+	const RakNetTimeNS longestAckDelay = (RakNetTimeNS)(ackDelay+ackDelayVariance*4);
+	RakNetTimeNS wait = (RakNetTimeNS)ping*1000*9/8;
+	if ( wait < longestAckDelay )
+		wait = longestAckDelay;
+
+	// The queue is in the order of sending
+	for ( InternalPacket *internalPacket : resendQueue )
+	{
+		if ( internalPacket->nextActionTime == 0 )
+			continue; // Acknowledged already
+
+		if ( (int)(packetNumber-internalPacket->packetNumber) <= 0 )
+			break;
+
+		if ( internalPacket->sendTime + wait < internalPacket->nextActionTime )
+			internalPacket->nextActionTime = internalPacket->sendTime + wait;
+	}
 }
 
 //-------------------------------------------------------------------------------------------------------
