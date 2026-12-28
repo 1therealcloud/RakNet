@@ -26,10 +26,13 @@
 #include "BitStream.h"
 #include "SingleProducerConsumer.h"
 #include "RPCMap.h"
-#include "SimpleMutex.h"
 #include <deque>
 #include <map>
+#include <mutex>
 #include <vector>
+#ifndef _WIN32
+#include <pthread.h>
+#endif
 
 class HuffmanEncodingTree;
 class PluginInterface;
@@ -632,7 +635,7 @@ protected:
 		localStaticData_Mutex,
 		NUMBER_OF_RAKPEER_MUTEXES
 	};
-	SimpleMutex rakPeerMutexes[ NUMBER_OF_RAKPEER_MUTEXES ];
+	std::mutex rakPeerMutexes[ NUMBER_OF_RAKPEER_MUTEXES ];
 	///RunUpdateCycle is not thread safe but we don't need to mutex calls. Just skip calls if it is running already
 
 	bool updateCycleIsRunning;
@@ -648,7 +651,7 @@ protected:
 	pthread_t
 #endif
 		processPacketsThreadHandle, recvfromThreadHandle;
-	SimpleMutex incomingQueueMutex, banListMutex;
+	std::mutex incomingQueueMutex, banListMutex;
 
 	/// @brief Automatic Variable Synchronization Mechanism
 	/// automatic variable synchronization takes a primary and secondary identifier

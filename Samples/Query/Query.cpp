@@ -1,7 +1,7 @@
 #include "Query.h"
 #include "../Common/ServerHooks.h"
-#include "SimpleMutex.h"
 
+#include <mutex>
 #include <string.h>
 #include <string>
 #include <vector>
@@ -88,7 +88,7 @@ struct Query::State
 {
     State() : hostname(""), gamemode(""), language(""), maxPlayers(16), playerCount(0), passworded(false), queryEnabled(false), rconHandler(0), rconUserData(0) {}
 
-    SimpleMutex mutex;
+    std::mutex mutex;
     std::string hostname;
     std::string gamemode;
     std::string language;
@@ -191,21 +191,21 @@ void Query::Uninstall()
 
 void Query::SetInfo(const char* hostname, const char* gamemode, const char* language, unsigned short maxPlayers, bool passworded)
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     state->hostname = hostname ? hostname : "";
     state->gamemode = gamemode ? gamemode : "";
     state->language = language ? language : "";
     state->maxPlayers = maxPlayers;
     state->passworded = passworded;
     state->queryEnabled = true;
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 void Query::SetPlayerCount(unsigned short count)
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     state->playerCount = count;
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 bool Query::SetRule(const char* name, const char* value)
@@ -213,26 +213,26 @@ bool Query::SetRule(const char* name, const char* value)
     if (!name || !value || !*name || strlen(name) > 255 || strlen(value) > 255)
         return false;
 
-    state->mutex.Lock();
+    state->mutex.lock();
     for (unsigned int i = 0; i < state->rules.size(); ++i)
     {
         if (state->rules[i].name == name)
         {
             state->rules[i].value = value;
-            state->mutex.Unlock();
+            state->mutex.unlock();
             return true;
         }
     }
     if (state->rules.size() >= MAX_RULES)
     {
-        state->mutex.Unlock();
+        state->mutex.unlock();
         return false;
     }
     Rule rule;
     rule.name = name;
     rule.value = value;
     state->rules.push_back(rule);
-    state->mutex.Unlock();
+    state->mutex.unlock();
     return true;
 }
 
@@ -241,7 +241,7 @@ void Query::RemoveRule(const char* name)
     if (!name)
         return;
 
-    state->mutex.Lock();
+    state->mutex.lock();
     for (unsigned int i = 0; i < state->rules.size(); ++i)
     {
         if (state->rules[i].name == name)
@@ -250,14 +250,14 @@ void Query::RemoveRule(const char* name)
             break;
         }
     }
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 void Query::ClearRules()
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     state->rules.clear();
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 bool Query::SetPlayer(unsigned short id, const char* name, int score, unsigned int ping)
@@ -265,7 +265,7 @@ bool Query::SetPlayer(unsigned short id, const char* name, int score, unsigned i
     if (!name || !*name || strlen(name) > 24)
         return false;
 
-    state->mutex.Lock();
+    state->mutex.lock();
     for (unsigned int i = 0; i < state->players.size(); ++i)
     {
         if (state->players[i].id == id)
@@ -273,7 +273,7 @@ bool Query::SetPlayer(unsigned short id, const char* name, int score, unsigned i
             state->players[i].name = name;
             state->players[i].score = score;
             state->players[i].ping = ping;
-            state->mutex.Unlock();
+            state->mutex.unlock();
             return true;
         }
     }
@@ -284,13 +284,13 @@ bool Query::SetPlayer(unsigned short id, const char* name, int score, unsigned i
     player.score = score;
     player.ping = ping;
     state->players.push_back(player);
-    state->mutex.Unlock();
+    state->mutex.unlock();
     return true;
 }
 
 void Query::RemovePlayer(unsigned short id)
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     for (unsigned int i = 0; i < state->players.size(); ++i)
     {
         if (state->players[i].id == id)
@@ -299,29 +299,29 @@ void Query::RemovePlayer(unsigned short id)
             break;
         }
     }
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 void Query::ClearPlayers()
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     state->players.clear();
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 void Query::SetRconPassword(const char* password)
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     state->rconPassword = password ? password : "";
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 void Query::SetRconHandler(RconHandler handler, void* userData)
 {
-    state->mutex.Lock();
+    state->mutex.lock();
     state->rconHandler = handler;
     state->rconUserData = userData;
-    state->mutex.Unlock();
+    state->mutex.unlock();
 }
 
 bool Query::HandleRcon(SOCKET socket, const char* request, int length, const sockaddr_in& sender)
@@ -346,14 +346,14 @@ bool Query::HandleRcon(SOCKET socket, const char* request, int length, const soc
         memchr(request + pos, 0, commandLength))
         return false;
 
-    state->mutex.Lock();
+    state->mutex.lock();
     const bool enabled = !state->rconPassword.empty();
     const bool authorized = enabled &&
         state->rconPassword.size() == passwordLength &&
         memcmp(state->rconPassword.data(), password, passwordLength) == 0;
     const RconHandler handler = state->rconHandler;
     void* userData = state->rconUserData;
-    state->mutex.Unlock();
+    state->mutex.unlock();
 
     if (!enabled)
         return false;
@@ -384,10 +384,10 @@ bool Query::Handle(SOCKET socket, const char* request, int length, const sockadd
 
     Reply reply(request);
     bool valid = true;
-    state->mutex.Lock();
+    state->mutex.lock();
     if (!state->queryEnabled)
     {
-        state->mutex.Unlock();
+        state->mutex.unlock();
         return false;
     }
 
@@ -441,7 +441,7 @@ bool Query::Handle(SOCKET socket, const char* request, int length, const sockadd
         break;
     }
 
-    state->mutex.Unlock();
+    state->mutex.unlock();
     if (!valid)
         return false;
 

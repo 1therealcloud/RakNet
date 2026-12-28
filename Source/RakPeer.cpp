@@ -355,11 +355,11 @@ void RakPeer::SetIncomingPassword( const char* passwordData, int passwordDataLen
 	if (passwordData==0)
 		passwordDataLength=0;
 
-	rakPeerMutexes[ incomingPassword_Mutex ].Lock();
+	rakPeerMutexes[ incomingPassword_Mutex ].lock();
 	if (passwordDataLength>0)
 		memcpy(incomingPassword, passwordData, passwordDataLength);
 	incomingPasswordLength=(unsigned char)passwordDataLength;
-	rakPeerMutexes[ incomingPassword_Mutex ].Unlock();
+	rakPeerMutexes[ incomingPassword_Mutex ].unlock();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -513,7 +513,7 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	// Free any packets the user didn't deallocate
 	Packet **packet;
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[transferToPacketQueue_Mutex].Lock();
+	rakPeerMutexes[transferToPacketQueue_Mutex].lock();
 #endif
 	packet=packetSingleProducerConsumer.ReadLock();
 	while (packet)
@@ -524,17 +524,17 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 	}
 	packetSingleProducerConsumer.Clear();
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[transferToPacketQueue_Mutex].Unlock();
+	rakPeerMutexes[transferToPacketQueue_Mutex].unlock();
 #endif
 
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[packetPool_Mutex].Lock();
+	rakPeerMutexes[packetPool_Mutex].lock();
 #endif
 	for (i=0; i < packetPool.size(); i++)
 		DeallocatePacket(packetPool[i]);
 	packetPool.clear();
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[packetPool_Mutex].Unlock();
+	rakPeerMutexes[packetPool_Mutex].unlock();
 #endif
 
 	blockOnRPCReply=false;
@@ -722,7 +722,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 	do 
 	{
 #ifdef _RAKNET_THREADSAFE
-		rakPeerMutexes[transferToPacketQueue_Mutex].Lock();
+		rakPeerMutexes[transferToPacketQueue_Mutex].lock();
 #endif
 		// Take all the messages off the queue so if the user pushes them back they are really pushed back, and not just at the end of the immediate write
 		threadPacket=packetSingleProducerConsumer.ReadLock();
@@ -734,7 +734,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 			packetPool.push_back(packet);
 		}
 #ifdef _RAKNET_THREADSAFE
-		rakPeerMutexes[transferToPacketQueue_Mutex].Unlock();
+		rakPeerMutexes[transferToPacketQueue_Mutex].unlock();
 #endif
 
 #ifdef _MSC_VER
@@ -742,12 +742,12 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 #endif
 
 #ifdef _RAKNET_THREADSAFE
-		rakPeerMutexes[packetPool_Mutex].Lock();
+		rakPeerMutexes[packetPool_Mutex].lock();
 #endif
 		if (packetPool.size()==0)
 		{
 #ifdef _RAKNET_THREADSAFE
-			rakPeerMutexes[packetPool_Mutex].Unlock();
+			rakPeerMutexes[packetPool_Mutex].unlock();
 #endif
 			return 0;
 		}
@@ -755,7 +755,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 		packet = packetPool.front();
 		packetPool.pop_front();
 #ifdef _RAKNET_THREADSAFE
-		rakPeerMutexes[packetPool_Mutex].Unlock();
+		rakPeerMutexes[packetPool_Mutex].unlock();
 #endif
 		if ( ( packet->length >= sizeof(unsigned char) + sizeof( RakNetTime ) ) &&
 			( (unsigned char) packet->data[ 0 ] == ID_TIMESTAMP ) )
@@ -1065,7 +1065,7 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 
 	index = 0;
 
-	banListMutex.Lock();
+	banListMutex.lock();
 
 	for ( ; index < banList.size(); index++ )
 	{
@@ -1076,12 +1076,12 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 				banList[ index ]->timeout=0; // Infinite
 			else
 				banList[ index ]->timeout=time+milliseconds;
-			banListMutex.Unlock();
+			banListMutex.unlock();
 			return;
 		}
 	}
 
-	banListMutex.Unlock();
+	banListMutex.unlock();
 
 	BanStruct *banStruct = new BanStruct;
 	banStruct->IP = new char [ 16 ];
@@ -1090,9 +1090,9 @@ void RakPeer::AddToBanList( const char *IP, RakNetTime milliseconds )
 	else
 		banStruct->timeout=time+milliseconds;
 	strcpy( banStruct->IP, IP );
-	banListMutex.Lock();
+	banListMutex.lock();
 	banList.push_back( banStruct );
-	banListMutex.Unlock();
+	banListMutex.unlock();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1114,7 +1114,7 @@ void RakPeer::RemoveFromBanList( const char *IP )
 	index = 0;
 	temp=0;
 
-	banListMutex.Lock();
+	banListMutex.lock();
 
 	for ( ; index < banList.size(); index++ )
 	{
@@ -1127,7 +1127,7 @@ void RakPeer::RemoveFromBanList( const char *IP )
 		}
 	}
 
-	banListMutex.Unlock();
+	banListMutex.unlock();
 
 	if (temp)
 	{
@@ -1145,7 +1145,7 @@ void RakPeer::ClearBanList( void )
 {
 	unsigned index;
 	index = 0;
-	banListMutex.Lock();
+	banListMutex.lock();
 
 	for ( ; index < banList.size(); index++ )
 	{
@@ -1155,7 +1155,7 @@ void RakPeer::ClearBanList( void )
 
 	banList.clear();
 
-	banListMutex.Unlock();
+	banListMutex.unlock();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1182,7 +1182,7 @@ bool RakPeer::IsBanned( const char *IP )
 
 	time = RakNet::GetTime();
 
-	banListMutex.Lock();
+	banListMutex.lock();
 
 	while ( banListIndex < banList.size() )
 	{
@@ -1210,7 +1210,7 @@ bool RakPeer::IsBanned( const char *IP )
 
 					if ( IP[ characterIndex ] == 0 )
 					{
-						banListMutex.Unlock();
+						banListMutex.unlock();
 						// End of the string and the strings match
 
 						return true;
@@ -1230,7 +1230,7 @@ bool RakPeer::IsBanned( const char *IP )
 					// Characters do not match
 					if ( banList[ banListIndex ]->IP[ characterIndex ] == '*' )
 					{
-						banListMutex.Unlock();
+						banListMutex.unlock();
 
 						// Domain is banned.
 						return true;
@@ -1245,7 +1245,7 @@ bool RakPeer::IsBanned( const char *IP )
 		}
 	}
 
-	banListMutex.Unlock();
+	banListMutex.unlock();
 
 	// No match found.
 	return false;
@@ -1426,12 +1426,12 @@ void RakPeer::SetRemoteStaticData( const PlayerID playerId, const char *data, co
 {
 	if ( playerId == myPlayerId )
 	{
-		rakPeerMutexes[ localStaticData_Mutex ].Lock();
+		rakPeerMutexes[ localStaticData_Mutex ].lock();
 		localStaticData.Reset();
 
 		if ( data && length > 0 )
 			localStaticData.Write( data, length );
-		rakPeerMutexes[ localStaticData_Mutex ].Unlock();
+		rakPeerMutexes[ localStaticData_Mutex ].unlock();
 	}
 	else
 	{
@@ -1471,13 +1471,13 @@ void RakPeer::SetOfflinePingResponse( const char *data, const unsigned int lengt
 {
 	assert(length < 400);
 
-	rakPeerMutexes[ offlinePingResponse_Mutex ].Lock();
+	rakPeerMutexes[ offlinePingResponse_Mutex ].lock();
 	offlinePingResponse.Reset();
 
 	if ( data && length > 0 )
 		offlinePingResponse.Write( data, length );
 
-	rakPeerMutexes[ offlinePingResponse_Mutex ].Unlock();
+	rakPeerMutexes[ offlinePingResponse_Mutex ].unlock();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1911,7 +1911,7 @@ void RakPeer::DetachPlugin( PluginInterface *plugin )
 void RakPeer::PushBackPacket( Packet *packet, bool pushAtHead)
 {
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[packetPool_Mutex].Lock();
+	rakPeerMutexes[packetPool_Mutex].lock();
 #endif
 	assert(packet);
 	if (pushAtHead)
@@ -1919,7 +1919,7 @@ void RakPeer::PushBackPacket( Packet *packet, bool pushAtHead)
 	else
 		packetPool.push_back(packet);
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[packetPool_Mutex].Unlock();
+	rakPeerMutexes[packetPool_Mutex].unlock();
 #endif
 }
 
@@ -2063,7 +2063,7 @@ bool RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort
 	assert(passwordDataLength <= 256);
 
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[requestedConnectionList_Mutex].Lock();
+	rakPeerMutexes[requestedConnectionList_Mutex].lock();
 #endif
 	RequestedConnectionStruct *rcs = requestedConnectionList.WriteLock();
 	rcs->playerId=playerId;
@@ -2076,7 +2076,7 @@ bool RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort
 	requestedConnectionList.WriteUnlock();
 
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[requestedConnectionList_Mutex].Unlock();
+	rakPeerMutexes[requestedConnectionList_Mutex].unlock();
 #endif
 
 	return true;
@@ -2149,10 +2149,10 @@ void RakPeer::ParseConnectionRequestPacket( RakPeer::RemoteSystemStruct *remoteS
 		const char *password = data + sizeof(unsigned char);
 		int passwordLength = byteSize - sizeof(unsigned char);
 
-		rakPeerMutexes[ incomingPassword_Mutex ].Lock();
+		rakPeerMutexes[ incomingPassword_Mutex ].lock();
 		const bool passwordMatches = incomingPasswordLength == passwordLength &&
 			memcmp( password, incomingPassword, incomingPasswordLength ) == 0;
-		rakPeerMutexes[ incomingPassword_Mutex ].Unlock();
+		rakPeerMutexes[ incomingPassword_Mutex ].unlock();
 
 		if ( passwordMatches )
 		{
@@ -2576,9 +2576,9 @@ void RakPeer::SendStaticDataInternal( const PlayerID target, bool performImmedia
 {
 	RakNet::BitStream reply;
 	reply.Write( (unsigned char) ID_RECEIVED_STATIC_DATA );
-	rakPeerMutexes[ localStaticData_Mutex ].Lock();
+	rakPeerMutexes[ localStaticData_Mutex ].lock();
 	reply.Write( (char*)localStaticData.GetData(), localStaticData.GetNumberOfBytesUsed() );
-	rakPeerMutexes[ localStaticData_Mutex ].Unlock();
+	rakPeerMutexes[ localStaticData_Mutex ].unlock();
 
 	if (performImmediate)
 	{
@@ -2662,7 +2662,7 @@ void RakPeer::CloseConnectionInternal( const PlayerID target, bool sendDisconnec
 		{
 			BufferedCommandStruct *bcs;
 #ifdef _RAKNET_THREADSAFE
-			rakPeerMutexes[bufferedCommands_Mutex].Lock();
+			rakPeerMutexes[bufferedCommands_Mutex].lock();
 #endif
 			bcs=bufferedCommands.WriteLock();
 			bcs->command=BufferedCommandStruct::BCS_CLOSE_CONNECTION;
@@ -2671,7 +2671,7 @@ void RakPeer::CloseConnectionInternal( const PlayerID target, bool sendDisconnec
 			bcs->orderingChannel=orderingChannel;
 			bufferedCommands.WriteUnlock();
 #ifdef _RAKNET_THREADSAFE
-			rakPeerMutexes[bufferedCommands_Mutex].Unlock();
+			rakPeerMutexes[bufferedCommands_Mutex].unlock();
 #endif
 		}
 	}
@@ -2705,7 +2705,7 @@ void RakPeer::SendBuffered( const char *data, int numberOfBitsToSend, PacketPrio
 	BufferedCommandStruct *bcs;
 
 	// The server also sends from the network thread, in CheckAuthKeyReply
-	rakPeerMutexes[bufferedCommands_Mutex].Lock();
+	rakPeerMutexes[bufferedCommands_Mutex].lock();
 	bcs=bufferedCommands.WriteLock();
 	bcs->data = new char[BITS_TO_BYTES(numberOfBitsToSend)]; // Making a copy doesn't lose efficiency because I tell the reliability layer to use this allocation for its own copy
 #ifdef _DEBUG
@@ -2722,7 +2722,7 @@ void RakPeer::SendBuffered( const char *data, int numberOfBitsToSend, PacketPrio
 	bcs->command=BufferedCommandStruct::BCS_SEND;
 	bufferedCommands.WriteUnlock();
 
-	rakPeerMutexes[bufferedCommands_Mutex].Unlock();
+	rakPeerMutexes[bufferedCommands_Mutex].unlock();
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 bool RakPeer::SendImmediate( char *data, int numberOfBitsToSend, PacketPriority priority, PacketReliability reliability, char orderingChannel, PlayerID playerId, bool broadcast, bool useCallerDataAllocation, RakNetTimeNS currentTime )
@@ -2811,7 +2811,7 @@ void RakPeer::ClearBufferedCommands(void)
 	BufferedCommandStruct *bcs;
 
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[bufferedCommands_Mutex].Lock();
+	rakPeerMutexes[bufferedCommands_Mutex].lock();
 #endif
 	while ((bcs=bufferedCommands.ReadLock())!=0)
 	{
@@ -2822,7 +2822,7 @@ void RakPeer::ClearBufferedCommands(void)
 	}
 	bufferedCommands.Clear();
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[bufferedCommands_Mutex].Unlock();
+	rakPeerMutexes[bufferedCommands_Mutex].unlock();
 #endif
 }
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -2830,7 +2830,7 @@ void RakPeer::ClearRequestedConnectionList(void)
 {
 	RequestedConnectionStruct *bcs;
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[requestedConnectionList_Mutex].Lock();
+	rakPeerMutexes[requestedConnectionList_Mutex].lock();
 #endif
 	while ((bcs=requestedConnectionList.ReadLock())!=0)
 	{
@@ -2841,7 +2841,7 @@ void RakPeer::ClearRequestedConnectionList(void)
 	}
 	requestedConnectionList.Clear();
 #ifdef _RAKNET_THREADSAFE
-	rakPeerMutexes[requestedConnectionList_Mutex].Unlock();
+	rakPeerMutexes[requestedConnectionList_Mutex].unlock();
 #endif
 }
 inline void RakPeer::AddPacketToProducer(Packet *p)
@@ -3187,10 +3187,10 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 				RakNet::BitStream outBitStream;
 				outBitStream.Write((unsigned char)ID_PONG); // Should be named ID_UNCONNECTED_PONG eventually
 				outBitStream.Write(sendPingTime);
-				rakPeer->rakPeerMutexes[ RakPeer::offlinePingResponse_Mutex ].Lock();
+				rakPeer->rakPeerMutexes[ RakPeer::offlinePingResponse_Mutex ].lock();
 				// They are connected, so append offline ping data
 				outBitStream.Write( (char*)rakPeer->offlinePingResponse.GetData(), rakPeer->offlinePingResponse.GetNumberOfBytesUsed() );
-				rakPeer->rakPeerMutexes[ RakPeer::offlinePingResponse_Mutex ].Unlock();
+				rakPeer->rakPeerMutexes[ RakPeer::offlinePingResponse_Mutex ].unlock();
 
 				unsigned i;
 				for (i=0; i < rakPeer->messageHandlerList.size(); i++)

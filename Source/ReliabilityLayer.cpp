@@ -141,9 +141,9 @@ void ReliabilityLayer::InitializeVariables( void )
 	statistics.field_120 = 0;
 	statistics.field_124 = 0;
 	nextStatisticsSnapshotTime = 0;
-	statisticsSnapshotMutex.Lock();
+	statisticsSnapshotMutex.lock();
 	statisticsSnapshot = statistics;
-	statisticsSnapshotMutex.Unlock();
+	statisticsSnapshotMutex.unlock();
 	reliabilitySizeInBits = 4;
 	splitPacketId = 0;
 	messageNumber = 0;
@@ -2108,17 +2108,17 @@ RakNetStatisticsStruct * const ReliabilityLayer::GetStatistics( bool includeRese
 void ReliabilityLayer::UpdateStatisticsSnapshot( void )
 {
 	GetStatistics( false );
-	statisticsSnapshotMutex.Lock();
+	statisticsSnapshotMutex.lock();
 	statisticsSnapshot = statistics;
-	statisticsSnapshotMutex.Unlock();
+	statisticsSnapshotMutex.unlock();
 }
 
 //-------------------------------------------------------------------------------------------------------
 void ReliabilityLayer::GetStatisticsSnapshot( RakNetStatisticsStruct *output )
 {
-	statisticsSnapshotMutex.Lock();
+	statisticsSnapshotMutex.lock();
 	*output = statisticsSnapshot;
-	statisticsSnapshotMutex.Unlock();
+	statisticsSnapshotMutex.unlock();
 }
 
 //-------------------------------------------------------------------------------------------------------

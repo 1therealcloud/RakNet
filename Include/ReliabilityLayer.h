@@ -25,10 +25,10 @@
 #include "InternalPacketPool.h"
 #include "RakNetStatistics.h"
 #include "RangeList.h"
-#include "SimpleMutex.h"
 #include <atomic>
 #include <deque>
 #include <map>
+#include <mutex>
 #include <vector>
 
 class PluginInterface;
@@ -264,7 +264,7 @@ private:
 	std::atomic<RakNetTime> timeoutTime; // How long to wait in MS before timing someone out
 	unsigned int blockWindowIncreaseUntilTime;
 	RakNetStatisticsStruct statistics, statisticsSnapshot;
-	SimpleMutex statisticsSnapshotMutex;
+	std::mutex statisticsSnapshotMutex;
 	RakNetTimeNS nextStatisticsSnapshotTime;
 	void UpdateStatisticsSnapshot( void );
 	unsigned int reliabilitySizeInBits;
