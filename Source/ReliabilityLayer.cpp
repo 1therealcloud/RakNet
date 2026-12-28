@@ -1138,8 +1138,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 		if ( internalPacket->nextActionTime == 0 )
 		{
 			resendQueue.pop_front();
-			if ( internalPacket->data )
-				delete [] internalPacket->data;
+			delete [] internalPacket->data;
 			internalPacketPool.ReleasePointer( internalPacket );
 			continue; // This was a hole
 		}
@@ -1220,8 +1219,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 				time > internalPacket->creationTime+(RakNetTimeNS)unreliableTimeout)
 			{
 				// Unreliable packets are deleted
-				if ( internalPacket->data )
-					delete [] internalPacket->data;
+				delete [] internalPacket->data;
 				internalPacketPool.ReleasePointer( internalPacket );
 				continue;
 			}
@@ -1280,8 +1278,7 @@ void ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUSize,
 			else
 			{
 				// Unreliable packets are deleted
-				if ( internalPacket->data )
-					delete [] internalPacket->data;
+				delete [] internalPacket->data;
 				internalPacketPool.ReleasePointer( internalPacket );
 			}
 		}

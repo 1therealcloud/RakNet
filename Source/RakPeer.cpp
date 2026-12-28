@@ -806,7 +806,7 @@ void RakPeer::DeallocatePacket( Packet *packet )
 	if ( packet == 0 )
 		return;
 
-	if (packet->deleteData && packet->data)
+	if (packet->deleteData)
 		delete [] packet->data;
 	free(packet);
 }
@@ -2740,8 +2740,7 @@ void RakPeer::ClearBufferedCommands(void)
 #endif
 	while ((bcs=bufferedCommands.ReadLock())!=0)
 	{
-		if (bcs->data)
-			delete [] bcs->data;
+		delete [] bcs->data;
 
         bufferedCommands.ReadUnlock();
 	}
@@ -2759,8 +2758,7 @@ void RakPeer::ClearRequestedConnectionList(void)
 #endif
 	while ((bcs=requestedConnectionList.ReadLock())!=0)
 	{
-		if (bcs->data)
-			delete [] bcs->data;
+		delete [] bcs->data;
 
 		requestedConnectionList.ReadUnlock();
 	}
@@ -3462,8 +3460,7 @@ bool RakPeer::RunUpdateCycle( void )
 
 						if ( byteSize > BITS_TO_BYTES( bitSize ) )   // Probably the case - otherwise why decompress?
 						{
-							if ( data )
-								delete [] data;
+							delete [] data;
 							data = new unsigned char [ byteSize ];
 						}
 						memcpy( data, dataBitStream.GetData(), byteSize );
@@ -3481,13 +3478,11 @@ bool RakPeer::RunUpdateCycle( void )
 					if ( (unsigned char)(data)[0] == ID_CONNECTION_REQUEST )
 					{
 						ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_AUTH_KEY && remoteSystem->authKeySent && HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
 					{
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 					else
 					{
@@ -3497,8 +3492,7 @@ bool RakPeer::RunUpdateCycle( void )
 #endif
 
 						AddToBanList(PlayerIDToDottedIP(playerId), remoteSystem->reliabilityLayer.GetTimeoutTime());
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 				}
 				else
@@ -3511,8 +3505,7 @@ bool RakPeer::RunUpdateCycle( void )
 						// 04/28/06 Downgrading connections from connected will close the connection due to security at ((remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED && time > remoteSystem->connectionTime && time - remoteSystem->connectionTime > 10000))
 						if (remoteSystem->connectMode!=RemoteSystemStruct::CONNECTED)
 							ParseConnectionRequestPacket(remoteSystem, playerId, (const char*)data, byteSize);
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 #ifndef SAMPSRV
 					// Pass the auth key on to the game
@@ -3552,8 +3545,7 @@ bool RakPeer::RunUpdateCycle( void )
 							AddPacketToProducer(packet);
 						}
 						else
-							if ( data )
-								delete [] data;
+							delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_CONNECTED_PONG && byteSize == sizeof(unsigned char)+sizeof(RakNetTime)*2 )
 					{
@@ -3593,8 +3585,7 @@ bool RakPeer::RunUpdateCycle( void )
 								remoteSystem->pingAndClockDifferentialWriteIndex = 0;
 						}
 
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_INTERNAL_PING && byteSize == sizeof(unsigned char)+sizeof(RakNetTime) )
 					{
@@ -3611,15 +3602,13 @@ bool RakPeer::RunUpdateCycle( void )
 						outBitStream.Write(timeMS);
 						SendImmediate( (char*)outBitStream.GetData(), outBitStream.GetNumberOfBitsUsed(), SYSTEM_PRIORITY, UNRELIABLE, 0, playerId, false, false, timeNS );
 
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_DISCONNECTION_NOTIFICATION )
 					{
 						// We shouldn't close the connection immediately because we need to ack the ID_DISCONNECTION_NOTIFICATION
 						remoteSystem->connectMode=RemoteSystemStruct::DISCONNECT_ON_NO_ACK;
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 					else if ( (unsigned char)data[0] == ID_RPC_MAPPING )
 					{
@@ -3628,8 +3617,7 @@ bool RakPeer::RunUpdateCycle( void )
 					else if ( (unsigned char) data[ 0 ] == ID_REQUEST_STATIC_DATA )
 					{
 						SendStaticDataInternal( playerId, true );
-						if ( data )
-							delete [] data;
+						delete [] data;
 					}
 					else if ( (unsigned char) data[ 0 ] == ID_RECEIVED_STATIC_DATA )
 					{
@@ -3702,8 +3690,7 @@ bool RakPeer::RunUpdateCycle( void )
 #ifdef _DO_PRINTF
 							printf( "Error: Got a connection accept when we didn't request the connection.\n" );
 #endif
-							if ( data )
-								delete [] data;
+							delete [] data;
 						}
 					}
 					else
