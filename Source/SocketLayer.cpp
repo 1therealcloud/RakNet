@@ -45,7 +45,7 @@ typedef int socklen_t;
 // the server decodes every datagram here before it is processed
 // (the server buffer size is not confirmed; samp.dll reserves 32 KB)
 #ifndef SAMPSRV
-#define DATAGRAM_BUFFER_SIZE 0x8000
+#define DATAGRAM_BUFFER_SIZE 32768
 #else
 #define DATAGRAM_BUFFER_SIZE ( MAXIMUM_MTU_SIZE + 1 )
 #endif
