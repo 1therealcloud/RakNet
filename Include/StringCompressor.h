@@ -40,8 +40,7 @@ public:
 	/// Destructor	
 	~StringCompressor();
 	
-	/// static function because only static functions can access static members
-	/// The RakPeer constructor adds a reference to this class, so don't call this until an instance of RakPeer exists, or unless you call AddReference yourself.
+	/// Works without an instance of RakPeer too
 	/// \return the unique instance of the StringCompressor 
 	static StringCompressor* Instance(void);
 
@@ -66,28 +65,16 @@ public:
 	/// \param[in] languageID Which language to use
 	bool DecodeString( char *output, int maxCharsToWrite, RakNet::BitStream *input, int languageID=0 );
 
-	/// Used so I can allocate and deallocate this singleton at runtime
-	static void AddReference(void);
-	
-	/// Used so I can allocate and deallocate this singleton at runtime
-	static void RemoveReference(void);
-	
 private:
 	
 	/// Private Constructor	
 	StringCompressor();
 	
-	/// Singleton instance
-	static StringCompressor *instance;
-	
 	/// Pointer to the huffman encoding trees.
 	std::map<int, HuffmanEncodingTree *> huffmanEncodingTrees;
-	
-	static int referenceCount;
 };
 
 /// Define to more easily reference the string compressor instance.
-/// The RakPeer constructor adds a reference to this class, so don't call this until an instance of RakPeer exists, or unless you call AddReference yourself.
 #define stringCompressor StringCompressor::Instance()
 
 #endif

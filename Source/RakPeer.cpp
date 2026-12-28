@@ -33,7 +33,6 @@
 #include "PacketEnumerations.h"
 #include "HuffmanEncodingTree.h"
 #include "PluginInterface.h"
-#include "StringCompressor.h"
 #include "NetworkTypes.h"
 
 #if !defined ( __APPLE__ ) && !defined ( __APPLE_CC__ )
@@ -109,8 +108,6 @@ Packet *AllocPacket(unsigned dataSize, unsigned char *data)
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 RakPeer::RakPeer()
 {
-	StringCompressor::AddReference();
-
 	memset( frequencyTable, 0, sizeof( unsigned int ) * 256 );
 	rawBytesSent = rawBytesReceived = compressedBytesSent = compressedBytesReceived = 0;
 	outputTree = inputTree = 0;
@@ -151,9 +148,6 @@ RakPeer::~RakPeer()
 	ClearBanList();
 
 	Disconnect( 0, 0);
-
-
-	StringCompressor::RemoveReference();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

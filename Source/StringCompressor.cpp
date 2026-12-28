@@ -17,37 +17,13 @@
 #include "StringCompressor.h"
 #include "HuffmanEncodingTree.h"
 #include "BitStream.h"
-#include <assert.h>
 #include <string.h>
 #include <memory.h>
 
-StringCompressor* StringCompressor::instance=0;
-int StringCompressor::referenceCount=0;
-
-void StringCompressor::AddReference(void)
-{
-	if (++referenceCount==1)
-	{
-		instance = new StringCompressor;
-	}
-}
-void StringCompressor::RemoveReference(void)
-{
-	assert(referenceCount > 0);
-
-	if (referenceCount > 0)
-	{
-		if (--referenceCount==0)
-		{
-			delete instance;
-			instance=0;
-		}
-	}
-}
-
 StringCompressor* StringCompressor::Instance(void)
 {
-	return instance;
+	static StringCompressor instance;
+	return &instance;
 }
 
 unsigned int englishCharacterFrequencies[ 256 ] =
