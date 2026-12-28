@@ -289,7 +289,6 @@ public:
 	
 	/// Returns a pointer to an attached client's static data specified by the playerId.
 	/// Returns 0 if no such player is connected.
-	/// \note For samp compatibility, builds the packet without sending it.
 	/// \pre The server must be active for this to have meaning
 	/// \param[in] playerId The ID of the client 
 	/// \return A bitstream containing the static client data
@@ -301,11 +300,7 @@ public:
 	/// \param[in] length The length of data in bytes, or 0 for none
 	void SetStaticClientData( const PlayerID playerId, const char *data, const int length );
 	
-	/// Legacy RakNet API. For samp compatibility, does not send the packet.
-	/// Note that a client that gets this new information for himself will update the data for his playerID but not his local data (which is the user's copy) i.e. player 5 would have the data returned by GetStaticClientData(5) changed but his local information returned by GetStaticClientData(UNASSIGNED_PLAYER_ID) would remain the same as it was previously.
-	/// \param[in] playerChangedId The playerId of the player whose data was changed.  This is the parameter passed to GetStaticClientData to get a pointer to that player's information.
-	/// \param[in] playerToSendToId The player you want to update with the new information.  This will almost always be everybody, in which case you should pass UNASSIGNED_PLAYER_ID.
-	/// \pre The server must be active for this to have meaning
+	/// Legacy RakNet API. Does nothing
 	void ChangeStaticClientData( const PlayerID playerChangedId, PlayerID playerToSendToId );
 	
 	/// Internally store the IP address(es) for the server and return how many it has.

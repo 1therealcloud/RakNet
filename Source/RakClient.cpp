@@ -173,41 +173,6 @@ bool RakClient::HandlePacket( Packet *packet )
 			otherClients[ i ].staticData.Write( ( char* ) packet->data + headerSize, packet->length - headerSize );
 		}
 	}
-	else if ( packet->data[ 0 ] == ID_BROADCAST_PINGS )
-	{
-		PlayerID playerId;
-		int index;
-
-		for ( i = 0; i < 32; i++ )
-		{
-			if ( bitStream.Read( playerId.binaryAddress ) == false )
-				break; // No remaining data!
-
-			bitStream.Read( playerId.port );
-
-			index = GetOtherClientIndexByPlayerID( playerId );
-
-			if ( index >= 0 )
-				bitStream.Read( otherClients[ index ].ping );
-			else
-			{
-				index = GetFreeOtherClientIndex();
-
-				if ( index >= 0 )
-				{
-					otherClients[ index ].isActive = true;
-					bitStream.Read( otherClients[ index ].ping );
-					otherClients[ index ].playerId = playerId;
-					otherClients[ index ].staticData.Reset();
-				}
-
-				else
-					bitStream.IgnoreBits( sizeof( short ) * 8 );
-			}
-		}
-
-		return false;
-	}
 	else if ( packet->data[ 0 ] == ID_TIMESTAMP &&
 		packet->length == sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned int) )
 	{
@@ -274,14 +239,8 @@ int RakClient::GetLowestPing( void ) const
 	return RakPeer::GetLowestPing( remoteSystemList[ 0 ].playerId );
 }
 
-int RakClient::GetPlayerPing( const PlayerID playerId )
+int RakClient::GetPlayerPing( const PlayerID )
 {
-	int i;
-	
-	for ( i = 0; i < 32; i++ )
-		if ( otherClients[ i ].playerId == playerId )
-			return otherClients[ i ].ping;
-			
 	return -1;
 }
 

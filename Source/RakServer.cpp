@@ -17,7 +17,6 @@
 #include "RakServer.h"
 #include "PacketEnumerations.h"
 #include <string.h>
-#include <time.h>
 
 #ifdef _MSC_VER
 #pragma warning( push )
@@ -347,30 +346,8 @@ void RakServer::SetStaticClientData( const PlayerID playerId, const char *data, 
 	RakPeer::SetRemoteStaticData( playerId, data, length );
 }
 
-// Construct the packet without sending
-void RakServer::ChangeStaticClientData( const PlayerID playerChangedId, PlayerID playerToSendToId )
+void RakServer::ChangeStaticClientData( const PlayerID, PlayerID )
 {
-	RemoteSystemStruct * remoteSystem = RakPeer::GetRemoteSystemFromPlayerID( playerChangedId, false, true );
-
-	if ( remoteSystem == 0 )
-		return ; // No such playerChangedId
-
-	// Relay static data to the other systems but the sender
-	RakNet::BitStream bitStream;
-
-	unsigned char typeId = ID_REMOTE_STATIC_DATA;
-
-	bitStream.Write( typeId );
-
-	bitStream.Write( playerChangedId.binaryAddress );
-
-	bitStream.Write( playerChangedId.port );
-
-	bitStream.Write( ( char* ) remoteSystem->staticData.GetData(), remoteSystem->staticData.GetNumberOfBytesUsed() );
-
-	// Discard the temporary stream
-	// playerToSendToId is unused
-	(void)playerToSendToId;
 }
 
 unsigned int RakServer::GetNumberOfAddresses( void )

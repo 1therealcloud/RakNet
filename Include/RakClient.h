@@ -121,16 +121,8 @@ public:
 	/// \return lowest ping value 
 	int GetLowestPing( void ) const;
 	
-	/// Returns the last ping for the specified player. This information
-	/// is broadcast by the server automatically In order to save
-	/// bandwidth this information is updated only infrequently and only
-	/// for the first 32 players 
-	/// \param[in] playerId The id of the player you want to have the ping (it might be your id) 
-	/// \return the last ping for this player 
-	/// \note You can read your own ping with
-	/// this method by passing your own playerId, however for more
-	/// up-to-date readings you should use one of the three functions
-	/// above
+	/// Legacy RakNet API. The server never sends the pings of the other players
+	/// \return -1
 	int GetPlayerPing( const PlayerID playerId );
 	
 	/// Ping the server every so often.  This is on by default.
@@ -411,9 +403,6 @@ private:
 		///The id of the other player 
 		
 		PlayerID playerId;
-		///The average ping time 
-		
-		short ping;
 		///Other client's Static Client Data
 		
 		RakNet::BitStream staticData;
