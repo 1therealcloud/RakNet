@@ -27,6 +27,7 @@
 #include "SingleProducerConsumer.h"
 #include "RPCMap.h"
 #include "SimpleMutex.h"
+#include <deque>
 #include <map>
 #include <vector>
 
@@ -646,7 +647,6 @@ protected:
 	bool updateCycleIsRunning;
 	///The list of people we have tried to connect to recently
 
-	//DataStructures::Queue<RequestedConnectionStruct*> requestedConnectionsList;
 	///Data that both the client and the server needs
 
 	unsigned int bytesSentPerSecond, bytesReceivedPerSecond;
@@ -660,7 +660,6 @@ protected:
 #endif
 		processPacketsThreadHandle, recvfromThreadHandle;
 	SimpleMutex incomingQueueMutex, banListMutex; //,synchronizedMemoryQueueMutex, automaticVariableSynchronizationMutex;
-	//DataStructures::Queue<Packet *> incomingpacketSingleProducerConsumer; //, synchronizedMemorypacketSingleProducerConsumer;
 	// BitStream enumerationData;
 
 	/// @brief Automatic Variable Synchronization Mechanism
@@ -785,8 +784,7 @@ protected:
 	// The packetSingleProducerConsumer transfers the packets from the network thread to the user thread. The pushedBackPacket holds packets that couldn't be processed
 	// immediately while waiting on blocked RPCs
 	DataStructures::SingleProducerConsumer<Packet*> packetSingleProducerConsumer;
-	//DataStructures::Queue<Packet*> pushedBackPacket, outOfOrderDeallocatedPacket;
-	DataStructures::Queue<Packet*> packetPool;
+	std::deque<Packet*> packetPool;
 };
 
 #endif

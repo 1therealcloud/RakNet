@@ -20,10 +20,10 @@
 InternalPacketPool::InternalPacketPool()
 {	
 	// Speed things up by not reallocating at runtime when a mutex is locked.
-	pool.ClearAndForceAllocation( 64 );
+	pool.reserve( 64 );
 	unsigned i;
 	for (i=0; i < 64; i++)
-		pool.Push(new InternalPacket);
+		pool.push_back(new InternalPacket);
 }
 
 InternalPacketPool::~InternalPacketPool()
@@ -33,18 +33,10 @@ InternalPacketPool::~InternalPacketPool()
 
 void InternalPacketPool::ClearPool( void )
 {
-	while ( pool.Size() )
-		delete pool.Pop();
+	for ( InternalPacket *p : pool )
+		delete p;
+	pool.clear();
 }
-/*
-InternalPacket* InternalPacketPool::GetPointer( void )
-{
-	if ( pool.Size() )
-		return pool.Pop();
-	return new InternalPacket;
-
-}
-*/
 
 void InternalPacketPool::ReleasePointer( InternalPacket *p )
 {
@@ -61,7 +53,7 @@ void InternalPacketPool::ReleasePointer( InternalPacket *p )
 	p->data=0;
 #endif
 	//poolMutex.Lock();
-	pool.Push( p );
+	pool.push_back( p );
 	//poolMutex.Unlock();
 }
 

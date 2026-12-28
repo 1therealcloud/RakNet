@@ -15,7 +15,7 @@
 /// option) any later version.
 
 #include "DS_HuffmanEncodingTree.h"
-#include "DS_Queue.h"
+#include <queue>
 #include "BitStream.h"
 #include <assert.h> 
 
@@ -39,21 +39,22 @@ void HuffmanEncodingTree::FreeMemory( void )
 		return ;
 		
 	// Use an in-order traversal to delete the tree
-	DataStructures::Queue<HuffmanEncodingTreeNode *> nodeQueue;
+	std::queue<HuffmanEncodingTreeNode *> nodeQueue;
 	
 	HuffmanEncodingTreeNode *node;
 	
-	nodeQueue.Push( root );
+	nodeQueue.push( root );
 	
-	while ( nodeQueue.Size() > 0 )
+	while ( !nodeQueue.empty() )
 	{
-		node = nodeQueue.Pop();
+		node = nodeQueue.front();
+		nodeQueue.pop();
 		
 		if ( node->left )
-			nodeQueue.Push( node->left );
+			nodeQueue.push( node->left );
 			
 		if ( node->right )
-			nodeQueue.Push( node->right );
+			nodeQueue.push( node->right );
 			
 		delete node;
 	}

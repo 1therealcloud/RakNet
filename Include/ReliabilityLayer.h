@@ -21,7 +21,6 @@
 #include "SocketLayer.h"
 #include "MTUSize.h"
 #include "PacketPriority.h"
-#include "DS_Queue.h"
 #include "BitStream.h"
 #include "InternalPacket.h"
 #include "InternalPacketPool.h"
@@ -29,6 +28,7 @@
 #include "DS_RangeList.h"
 #include "SimpleMutex.h"
 #include <atomic>
+#include <deque>
 #include <map>
 #include <vector>
 
@@ -247,16 +247,16 @@ private:
 
 	/// Ordered packets waiting for the ones before them, by the ordering channel and index
 	std::map<unsigned char, std::map<OrderingIndexType, InternalPacket*> > orderingList;
-	DataStructures::Queue<InternalPacket*> outputQueue;
+	std::deque<InternalPacket*> outputQueue;
 	DataStructures::RangeList<MessageNumberType> acknowlegements;
 	RakNetTimeNS nextAckTime;
 	std::atomic<int> splitMessageProgressInterval;
 	std::atomic<RakNetTimeNS> unreliableTimeout;
 	
 	std::map<MessageNumberType, InternalPacket*> resendList;
-	DataStructures::Queue<InternalPacket*> resendQueue;
+	std::deque<InternalPacket*> resendQueue;
 	
-	DataStructures::Queue<InternalPacket*> sendPacketSet[ NUMBER_OF_PRIORITIES ];
+	std::deque<InternalPacket*> sendPacketSet[ NUMBER_OF_PRIORITIES ];
 	std::map<SplitPacketIdType, SplitPacketChannel> splitPacketChannelList;
 	MessageNumberType messageNumber;
 	//unsigned int windowSize;
@@ -292,7 +292,7 @@ private:
 	/// If 0, we got got that packet.  Otherwise, the time to give up waiting for that packet.
 	/// If we get a packet number where (receivedPacketsBaseIndex-packetNumber) is less than half the range of receivedPacketsBaseIndex then it is a duplicate
 	/// Otherwise, it is a duplicate packet (and ignore it).
-	DataStructures::Queue<RakNetTimeNS> hasReceivedPacketQueue;
+	std::deque<RakNetTimeNS> hasReceivedPacketQueue;
 	MessageNumberType receivedPacketsBaseIndex;
 	bool resetReceivedPackets;
 

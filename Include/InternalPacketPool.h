@@ -17,8 +17,8 @@
 
 #ifndef __INTERNAL_PACKET_POOL
 #define __INTERNAL_PACKET_POOL
-#include "DS_Queue.h"
 #include "InternalPacket.h"
+#include <vector>
 
 /// Handles of a pool of InternalPacket pointers.  This is only here for efficiency.
 /// \sa InternalPacket.h
@@ -35,9 +35,11 @@ public:
 	/// Get an InternalPacket pointer.  Will either allocate a new one or return one from the pool
 	/// \return An InternalPacket pointer.
 	InternalPacket* GetPointer( void )
-	{if ( pool.Size() )
-		return pool.Pop();
-	return new InternalPacket;}
+	{if ( pool.empty() )
+		return new InternalPacket;
+	InternalPacket *p = pool.back();
+	pool.pop_back();
+	return p;}
 	
 	/// Return an InternalPacket pointer to the pool.
 	/// \param[in] p A pointer to an InternalPacket you no longer need.
@@ -47,8 +49,8 @@ public:
 	void ClearPool( void );
 
 private:
-	/// Queue of internal packets
-	DataStructures::Queue<InternalPacket*> pool;
+	/// Unused internal packets
+	std::vector<InternalPacket*> pool;
 };
 
 #endif

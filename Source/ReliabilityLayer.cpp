@@ -43,7 +43,6 @@ void logprintf(char* format, ...);
 #include <stdlib.h>
 #endif
 
-static const int DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE=512;
 static const float PACKETLOSS_TOLERANCE=.02f; // What percentile packetloss we are willing to accept as background noise.
 static const double MINIMUM_SEND_BPS=144400.0; // Won't go below this send rate
 static const double STARTING_SEND_BPS=512000.0; // What send rate to start at.
@@ -201,14 +200,15 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 	splitPacketChannelList.clear();
 	statistics.messagesWaitingForReassembly = 0;
 
-	while ( outputQueue.Size() > 0 )
+	while ( outputQueue.size() > 0 )
 	{
-		internalPacket = outputQueue.Pop();
+		internalPacket = outputQueue.front();
+		outputQueue.pop_front();
 		delete [] internalPacket->data;
 		internalPacketPool.ReleasePointer( internalPacket );
 	}
 
-	outputQueue.ClearAndForceAllocation( 32 );
+	outputQueue.clear();
 
 	for (auto &channel : orderingList)
 	{
@@ -221,10 +221,11 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 	orderingList.clear();
 
 	resendList.clear();
-	while ( resendQueue.Size() )
+	while ( resendQueue.size() )
 	{
 		// The resend Queue can have NULL pointer holes.  This is so we can deallocate blocks without having to compress the array
-		internalPacket = resendQueue.Pop();
+		internalPacket = resendQueue.front();
+		resendQueue.pop_front();
 
 		if ( internalPacket )
 		{
@@ -232,19 +233,19 @@ void ReliabilityLayer::FreeThreadSafeMemory( void )
 			internalPacketPool.ReleasePointer( internalPacket );
 		}
 	}
-	resendQueue.ClearAndForceAllocation( DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE );
+	resendQueue.clear();
 
 
 	for ( i = 0; i < NUMBER_OF_PRIORITIES; i++ )
 	{
 		j = 0;
-		for ( ; j < sendPacketSet[ i ].Size(); j++ )
+		for ( ; j < sendPacketSet[ i ].size(); j++ )
 		{
 		delete [] ( sendPacketSet[ i ] ) [ j ]->data;
 		internalPacketPool.ReleasePointer( ( sendPacketSet[ i ] ) [ j ] );
 		}
 
-		sendPacketSet[ i ].ClearAndForceAllocation( 32 ); // Preallocate the send lists so we don't do a bunch of reallocations unnecessarily
+		sendPacketSet[ i ].clear();
 	}
 
 #ifndef _RELEASE
@@ -344,7 +345,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 #ifdef _DEBUG_LOGGER
 				{
 					char temp[256];
-					sprintf(temp, "%p: Got ack for %i. Resend queue size=%i\n", this, messageNumber, resendQueue.Size());
+					sprintf(temp, "%p: Got ack for %i. Resend queue size=%i\n", this, messageNumber, (int)resendQueue.size());
 					OutputDebugStr(temp);
 				}
 #endif
@@ -419,7 +420,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			// We do the actual reset in this function so the data is not modified by multiple threads
 			if (resetReceivedPackets)
 			{
-				hasReceivedPacketQueue.ClearAndForceAllocation(DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE);
+				hasReceivedPacketQueue.clear();
 				receivedPacketsBaseIndex=0;
 				resetReceivedPackets=false;
 			}
@@ -446,8 +447,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			if (holeCount==0)
 			{
 				// Got what we were expecting
-				if (hasReceivedPacketQueue.Size())
-					hasReceivedPacketQueue.Pop();
+				if (hasReceivedPacketQueue.size())
+					hasReceivedPacketQueue.pop_front();
 				++receivedPacketsBaseIndex;
 			}
 			else if (holeCount > typeRange-typeRange/2)
@@ -460,7 +461,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				internalPacketPool.ReleasePointer( internalPacket );
 				goto CONTINUE_SOCKET_DATA_PARSE_LOOP;
 			}
-			else if (holeCount<hasReceivedPacketQueue.Size())
+			else if (holeCount<hasReceivedPacketQueue.size())
 			{
 				// Got a higher count out of order packet that was missing in the sequence or we already got
 				if (hasReceivedPacketQueue[holeCount]!=0) // non-zero means this is a hole
@@ -484,19 +485,19 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				// Got a higher count out of order packet whose messageNumber is higher than we have ever got
 
 				// Add 0 times to the queue until (messageNumber - baseIndex) < queue size.
-				while ((MessageNumberType)(holeCount) > hasReceivedPacketQueue.Size())
-					hasReceivedPacketQueue.Push(time+(RakNetTimeNS)timeoutTime*1000); // Didn't get this packet - set the time to give up waiting
-				hasReceivedPacketQueue.Push(0); // Got the packet
+				while ((MessageNumberType)(holeCount) > hasReceivedPacketQueue.size())
+					hasReceivedPacketQueue.push_back(time+(RakNetTimeNS)timeoutTime*1000); // Didn't get this packet - set the time to give up waiting
+				hasReceivedPacketQueue.push_back(0); // Got the packet
 #ifdef _DEBUG
 				// If this assert hits then MessageNumberType has overflowed
-				assert(hasReceivedPacketQueue.Size() < (unsigned int)((MessageNumberType)(-1)));
+				assert(hasReceivedPacketQueue.size() < (unsigned int)((MessageNumberType)(-1)));
 #endif
 			}
 
 			// Pop all expired times.  0 means we got the packet, in which case we don't track this index either.
-			while ( hasReceivedPacketQueue.Size()>0 && hasReceivedPacketQueue.Peek() < time )
+			while ( hasReceivedPacketQueue.size()>0 && hasReceivedPacketQueue.front() < time )
 			{
-				hasReceivedPacketQueue.Pop();
+				hasReceivedPacketQueue.pop_front();
 				++receivedPacketsBaseIndex;
 			}
 
@@ -520,10 +521,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				return true;
 			}
 #endif
-
-			// If the allocated buffer is > DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE and it is 3x greater than the number of elements actually being used
-			if (hasReceivedPacketQueue.AllocationSize() > (unsigned int) DEFAULT_HAS_RECEIVED_PACKET_QUEUE_SIZE && hasReceivedPacketQueue.AllocationSize() > hasReceivedPacketQueue.Size() * 3)
-				hasReceivedPacketQueue.Compress();
 
 			// Keep on top of deleting old unreliable split packets so they don't clog the list.
 			if ( internalPacket->splitPacketCount > 0 )
@@ -581,7 +578,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 							waitingForSequencedPacketReadIndex[ internalPacket->orderingChannel ] = internalPacket->orderingIndex + 1;
 
 							// If there is a rebuilt packet, add it to the output queue
-							outputQueue.Push( internalPacket );
+							outputQueue.push_back( internalPacket );
 							internalPacket = 0;
 						}
 
@@ -594,7 +591,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 						waitingForSequencedPacketReadIndex[ internalPacket->orderingChannel ] = internalPacket->orderingIndex + 1;
 
 						// Not a split packet. Add the packet to the output queue
-						outputQueue.Push( internalPacket );
+						outputQueue.push_back( internalPacket );
 						internalPacket = 0;
 					}
 				}
@@ -661,7 +658,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 					//printf("Pushing immediate packet %i with ordering index %i\n", internalPacket->messageNumber, internalPacket->orderingIndex );
 
 					// Push the packet for the user to read
-					outputQueue.Push( internalPacket );
+					outputQueue.push_back( internalPacket );
 					internalPacket = 0; // Don't reference this any longer since other threads access it
 
 					// Wait for the next ordered packet in sequence
@@ -674,8 +671,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 						auto next = channel->second.find( waitingForOrderedPacketReadIndex[ orderingChannelCopy ] );
 						while ( next != channel->second.end() )
 						{
-							//printf("Pushing delayed packet %i with ordering index %i. outputQueue.Size()==%i\n", next->second->messageNumber, next->second->orderingIndex, outputQueue.Size() );
-							outputQueue.Push( next->second );
+							//printf("Pushing delayed packet %i with ordering index %i. outputQueue.size()==%i\n", next->second->messageNumber, next->second->orderingIndex, outputQueue.size() );
+							outputQueue.push_back( next->second );
 							channel->second.erase( next );
 							waitingForOrderedPacketReadIndex[ orderingChannelCopy ]++; // This wraps
 							next = channel->second.find( waitingForOrderedPacketReadIndex[ orderingChannelCopy ] );
@@ -718,7 +715,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			}
 
 			// Nothing special about this packet.  Add it to the output queue
-			outputQueue.Push( internalPacket );
+			outputQueue.push_back( internalPacket );
 
 			internalPacket = 0;
 		}
@@ -747,7 +744,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 	// numberOfAcksInFrame>=windowSize means that all the packets we last sent from the resendList are cleared out
 	// 11/17/05 - the problem with numberOfAcksInFrame >= windowSize is that if the entire frame is filled with resends but not all resends filled the frame
 	// then the sender is limited by how many resends can fit in one frame
-	if ( numberOfAcksInFrame >= windowSize && ( sendPacketSet[ SYSTEM_PRIORITY ].Size() > 0 || sendPacketSet[ HIGH_PRIORITY ].Size() > 0 || sendPacketSet[ MEDIUM_PRIORITY ].Size() > 0 ) )
+	if ( numberOfAcksInFrame >= windowSize && ( sendPacketSet[ SYSTEM_PRIORITY ].size() > 0 || sendPacketSet[ HIGH_PRIORITY ].size() > 0 || sendPacketSet[ MEDIUM_PRIORITY ].size() > 0 ) )
 	{
 		// reliabilityLayerMutexes[windowSize_MUTEX].Lock();
 		//printf("windowSize=%i lossyWindowSize=%i\n", windowSize, lossyWindowSize);
@@ -803,12 +800,13 @@ int ReliabilityLayer::Receive( unsigned char **data )
 
 	InternalPacket * internalPacket;
 
-	if ( outputQueue.Size() > 0 )
+	if ( outputQueue.size() > 0 )
 	{
 		//  #ifdef _DEBUG
 		//  assert(bitStream->GetNumberOfBitsUsed()==0);
 		//  #endif
-		internalPacket = outputQueue.Pop();
+		internalPacket = outputQueue.front();
+		outputQueue.pop_front();
 
 		int bitLength;
 		*data = internalPacket->data;
@@ -947,7 +945,7 @@ bool ReliabilityLayer::Send( char *data, int numberOfBitsToSend, PacketPriority 
 		return true;
 	}
 
-	sendPacketSet[ internalPacket->priority ].Push( internalPacket );
+	sendPacketSet[ internalPacket->priority ].push_back( internalPacket );
 
 //	sendPacketSet[priority].WriteUnlock();
 	return true;
@@ -1241,28 +1239,29 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 	else
 		writeFalseToHeader=true;
 
-	while ( resendQueue.Size() > 0 )
+	while ( resendQueue.size() > 0 )
 	{
-		internalPacket = resendQueue.Peek();
+		internalPacket = resendQueue.front();
 		// The resend Queue can have holes.  This is so we can deallocate blocks without having to compress the array
 		if ( internalPacket->nextActionTime == 0 )
 		{
-			resendQueue.Pop();
+			resendQueue.pop_front();
 			if ( internalPacket->data ) // for samp compatibility
 				delete [] internalPacket->data;
 			internalPacketPool.ReleasePointer( internalPacket );
 			continue; // This was a hole
 		}
 
-		if ( resendQueue.Peek()->nextActionTime < time )
+		if ( resendQueue.front()->nextActionTime < time )
 		{
-			internalPacket = resendQueue.Pop();
+			internalPacket = resendQueue.front();
+			resendQueue.pop_front();
 
 			nextPacketBitLength = GetBitStreamHeaderLength( internalPacket ) + internalPacket->dataBitLength;
 
 			if ( output->GetNumberOfBitsUsed() + nextPacketBitLength > maxDataBitSize )
 			{
-				resendQueue.PushAtHead( internalPacket ); // Not enough room to use this packet after all!
+				resendQueue.push_front( internalPacket ); // Not enough room to use this packet after all!
 
 				goto END_OF_GENERATE_FRAME;
 			}
@@ -1323,9 +1322,10 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 	// From highest to lowest priority, fill up the output bitstream from the send lists
 	for ( i = 0; i < NUMBER_OF_PRIORITIES; i++ )
 	{
-		while ( sendPacketSet[ i ].Size() )
+		while ( sendPacketSet[ i ].size() )
 		{
-			internalPacket = sendPacketSet[ i ].Pop();
+			internalPacket = sendPacketSet[ i ].front();
+			sendPacketSet[ i ].pop_front();
 
 			nextPacketBitLength = GetBitStreamHeaderLength( internalPacket ) + internalPacket->dataBitLength;
 
@@ -1344,7 +1344,7 @@ unsigned ReliabilityLayer::GenerateDatagram( RakNet::BitStream *output, int MTUS
 			if ( output->GetNumberOfBitsUsed() + nextPacketBitLength > maxDataBitSize )
 			{
 				// This output won't fit.
-				sendPacketSet[ i ].PushAtHead( internalPacket ); // Push this back at the head so it is the next thing to go out
+				sendPacketSet[ i ].push_front( internalPacket ); // Push this back at the head so it is the next thing to go out
 				break;
 			}
 
@@ -1424,12 +1424,12 @@ bool ReliabilityLayer::IsDataWaiting(void)
 	unsigned i;
 	for ( i = 0; i < NUMBER_OF_PRIORITIES; i++ )
 	{
-		if (sendPacketSet[ i ].Size() > 0)
+		if (sendPacketSet[ i ].size() > 0)
 			return true;
 	}
 
 	// Incomplete incoming data does not count, it may never complete
-	return acknowlegements.Size() > 0 || resendList.empty()==false || outputQueue.Size() > 0;
+	return acknowlegements.Size() > 0 || resendList.empty()==false || outputQueue.size() > 0;
 }
 
 bool ReliabilityLayer::AreAcksWaiting(void)
@@ -2070,7 +2070,7 @@ void ReliabilityLayer::SplitPacket( InternalPacket *internalPacket, int MTUSize 
 	// Copy all the new packets into the split packet list
 	for ( i = 0; i < ( int ) internalPacket->splitPacketCount; i++ )
 	{
-		sendPacketSet[ internalPacket->priority ].Push( internalPacketArray[ i ] );
+		sendPacketSet[ internalPacket->priority ].push_back( internalPacketArray[ i ] );
 //		workingPacket=sendPacketSet[internalPacket->priority].WriteLock();
 //		memcpy(workingPacket, internalPacketArray[ i ], sizeof(InternalPacket));
 //		sendPacketSet[internalPacket->priority].WriteUnlock();
@@ -2129,7 +2129,7 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 		temp=BITS_TO_BYTES(firstPacket->dataBitLength);
 		memcpy(progressIndicator->data+sizeof(MessageID)+sizeof(unsigned int)*2, &temp, sizeof(unsigned int));
 		memcpy(progressIndicator->data+sizeof(MessageID)+sizeof(unsigned int)*3, firstPacket->data, BITS_TO_BYTES(firstPacket->dataBitLength));
-		outputQueue.Push(progressIndicator);
+		outputQueue.push_back(progressIndicator);
 	}
 }
 
@@ -2280,13 +2280,13 @@ void ReliabilityLayer::InsertPacketIntoResendList( InternalPacket *internalPacke
 		InternalPacket *pool=internalPacketPool.GetPointer();
 		//printf("Adding %i\n", internalPacket->data);
 		memcpy(pool, internalPacket, sizeof(InternalPacket));
-		resendQueue.Push( pool );
+		resendQueue.push_back( pool );
 	}
 	else
 	{
 		RakAssert(internalPacket->nextActionTime!=0);
 
-		resendQueue.Push( internalPacket );
+		resendQueue.push_back( internalPacket );
 	}
 
 }
@@ -2354,13 +2354,13 @@ RakNetStatisticsStruct * const ReliabilityLayer::GetStatistics( bool includeRese
 
 	for ( i = 0; i < NUMBER_OF_PRIORITIES; i++ )
 	{
-		statistics.messageSendBuffer[i] = sendPacketSet[i].Size();
-	//	statistics.messageSendBuffer[i] = sendPacketSet[i].Size();
+		statistics.messageSendBuffer[i] = sendPacketSet[i].size();
+	//	statistics.messageSendBuffer[i] = sendPacketSet[i].size();
 	}
 
 	statistics.acknowlegementsPending = acknowlegements.Size();
 	// messagesWaitingForReassembly is kept by HandleSocketReceiveFromConnectedPlayer
-	statistics.internalOutputQueueSize = outputQueue.Size();
+	statistics.internalOutputQueueSize = outputQueue.size();
 	statistics.bitsPerSecond = currentBandwidth;
 	//statistics.lossySize = lossyWindowSize == MAXIMUM_WINDOW_SIZE + 1 ? 0 : lossyWindowSize;
 //	statistics.lossySize=0;

@@ -597,9 +597,9 @@ void RakPeer::Disconnect( unsigned int blockDuration, unsigned char orderingChan
 #ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[packetPool_Mutex].Lock();
 #endif
-	for (i=0; i < packetPool.Size(); i++)
+	for (i=0; i < packetPool.size(); i++)
 		DeallocatePacket(packetPool[i]);
-	packetPool.Clear();
+	packetPool.clear();
 #ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[packetPool_Mutex].Unlock();
 #endif
@@ -824,7 +824,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 			packet=*threadPacket;
 			packetSingleProducerConsumer.ReadUnlock();
 			threadPacket=packetSingleProducerConsumer.ReadLock();
-			packetPool.Push(packet);
+			packetPool.push_back(packet);
 		}
 #ifdef _RAKNET_THREADSAFE
 		rakPeerMutexes[transferToPacketQueue_Mutex].Unlock();
@@ -837,7 +837,7 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 #ifdef _RAKNET_THREADSAFE
 		rakPeerMutexes[packetPool_Mutex].Lock();
 #endif
-		if (packetPool.Size()==0)
+		if (packetPool.size()==0)
 		{
 #ifdef _RAKNET_THREADSAFE
 			rakPeerMutexes[packetPool_Mutex].Unlock();
@@ -845,7 +845,8 @@ Packet* RakPeer::ReceiveIgnoreRPC( void )
 			return 0;
 		}
 
-		packet = packetPool.Pop();
+		packet = packetPool.front();
+		packetPool.pop_front();
 #ifdef _RAKNET_THREADSAFE
 		rakPeerMutexes[packetPool_Mutex].Unlock();
 #endif
@@ -2059,9 +2060,9 @@ void RakPeer::PushBackPacket( Packet *packet, bool pushAtHead)
 #endif
 	RakAssert(packet);
 	if (pushAtHead)
-		packetPool.PushAtHead(packet);
+		packetPool.push_front(packet);
 	else
-		packetPool.Push(packet);
+		packetPool.push_back(packet);
 #ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[packetPool_Mutex].Unlock();
 #endif
