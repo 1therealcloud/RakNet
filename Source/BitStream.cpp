@@ -202,36 +202,21 @@ void BitStream::Write( BitStream *bitStream, int numberOfBits )
 	if (numberOfBits == 0)
 		return;
 	AddBitsAndReallocate( numberOfBits );
-	int numberOfBitsMod8;
 
-	while (numberOfBits-->0)
+	// The rest of the current byte of the source, then the whole bytes at once
+	const int sourceMod8 = bitStream->readOffset & 7;
+	if ( sourceMod8 != 0 )
 	{
-		const int sourceOffset = bitStream->readOffset++;
-		numberOfBitsMod8 = numberOfBitsUsed & 7;
-		if ( numberOfBitsMod8 == 0 )
-		{
-			// New byte
-			if (bitStream->data[sourceOffset >> 3] & (0x80 >> (sourceOffset & 7)) )
-			{
-				// Write 1
-				data[ numberOfBitsUsed >> 3 ] = 0x80;
-			}
-			else
-			{
-				// Write 0
-				data[ numberOfBitsUsed >> 3 ] = 0;
-			}
-		}
-		else
-		{
-			// Existing byte
-			if (bitStream->data[sourceOffset >> 3] & (0x80 >> (sourceOffset & 7)) )
-				data[ numberOfBitsUsed >> 3 ] |= 0x80 >> ( numberOfBitsMod8 ); // Set the bit to 1
-			// else 0, do nothing
-		}
-
-		numberOfBitsUsed++;
+		const unsigned char firstByte = ( unsigned char ) ( bitStream->data[ bitStream->readOffset >> 3 ] << sourceMod8 );
+		const int numberOfFirstBits = numberOfBits < 8 - sourceMod8 ? numberOfBits : 8 - sourceMod8;
+		bitStream->readOffset += numberOfFirstBits;
+		numberOfBits -= numberOfFirstBits;
+		WriteBits( &firstByte, numberOfFirstBits, false );
 	}
+
+	const unsigned char *input = bitStream->data + ( bitStream->readOffset >> 3 );
+	bitStream->readOffset += numberOfBits;
+	WriteBits( input, numberOfBits, false );
 }
 
 // Read an array or casted stream
