@@ -17,7 +17,6 @@
 #include "RakServer.h"
 #include "PacketEnumerations.h"
 #include "GetTime.h"
-#include "Rand.h"
 #include <string.h>
 #include <time.h>
 
@@ -58,13 +57,13 @@ bool RakServer::Start( unsigned short AllowedPlayers, unsigned int depreciated, 
 
 	// Random number seed
 	RakNetTime time = RakNet::GetTime();
-	seedMT( (unsigned int) time );
-	seed = randomMT();
+	randomGenerator.seed( (unsigned int) time );
+	seed = randomGenerator();
 
 	if ( seed % 2 == 0 )   // Even
 		seed--; // make odd
 
-	nextSeed = randomMT();
+	nextSeed = randomGenerator();
 
 	if ( nextSeed % 2 == 0 )   // Even
 		nextSeed--; // make odd
@@ -130,7 +129,7 @@ Packet* RakServer::Receive( void )
 
 			seed = nextSeed;
 
-			nextSeed = randomMT();
+			nextSeed = randomGenerator();
 
 			if ( nextSeed % 2 == 0 )   // Even
 				nextSeed--; // make odd

@@ -8,7 +8,10 @@
 #include <memory.h>
 #include <cstring>
 #include <stdlib.h>
-#include "Rand.h"
+#include <random>
+
+static std::mt19937 randomGenerator;
+
 static char *ReadLine(char *buffer, size_t size)
 {
 	if (!fgets(buffer, (int)size, stdin))
@@ -179,7 +182,7 @@ int main(void)
 			while (currentTime > nextSend)
 			{
 				streamNumber=0;
-			//	streamNumber = randomMT() % 32;
+			//	streamNumber = randomGenerator() % 32;
 				// Do the send
 				bitStream.Reset();
 				bitStream.Write((unsigned char) (ID_RESERVED9+1));
@@ -187,12 +190,12 @@ int main(void)
 				bitStream.Write(streamNumber);
 				bitStream.Write(currentTime);
 				char *pad;
-				int padLength = (randomMT() % 1000) + 1;
+				int padLength = (randomGenerator() % 1000) + 1;
 				pad = new char [padLength];
 				bitStream.Write(pad, padLength);
 				delete [] pad;
 				// Send on a random priority with a random stream
-				if (sender->Send(&bitStream, HIGH_PRIORITY, (PacketReliability) (RELIABLE + (randomMT() %2)) ,streamNumber, UNASSIGNED_PLAYER_ID, true)==false)
+				if (sender->Send(&bitStream, HIGH_PRIORITY, (PacketReliability) (RELIABLE + (randomGenerator() %2)) ,streamNumber, UNASSIGNED_PLAYER_ID, true)==false)
 					packetNumber[streamNumber]--; // Didn't finish connecting yet?
 
 				nextSend+=sendInterval;

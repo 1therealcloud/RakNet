@@ -19,10 +19,15 @@
 #include "SocketLayer.h"
 #include "PluginInterface.h"
 #include "RakAssert.h"
-#include "Rand.h"
 #include "PacketEnumerations.h"
 #include <stdio.h>
 #include <string.h>
+#ifndef _RELEASE
+#include <random>
+
+// For the network simulator, each network thread has its own
+static thread_local std::mt19937 simulatorRandom;
+#endif
 
 #ifdef SAMPSRV
 // for samp compatibility: the server's flood limits and player timeout (server.cfg
@@ -925,7 +930,7 @@ void ReliabilityLayer::Update( SOCKET s, PlayerID playerId, int MTUSize, RakNetT
 				dt->length = updateBitStream.GetNumberOfBytesUsed();
 				dt->sendTime = time + (RakNetTimeNS)minExtraPing*1000;
 				if (extraPingVariance > 0)
-					dt->sendTime += (RakNetTimeNS)( randomMT() % (int)extraPingVariance )*1000;
+					dt->sendTime += (RakNetTimeNS)( simulatorRandom() % (int)extraPingVariance )*1000;
 				delayList.push_back( dt );
 			}
 			else
@@ -1083,7 +1088,7 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 	if (maxSendBPS>0)
 	{
 		double chanceToLosePacket = (double)currentBandwidth / (double)maxSendBPS;
-		if (frandomMT() < (float)chanceToLosePacket)
+		if (std::uniform_real_distribution<float>(0.0f, 1.0f)(simulatorRandom) < (float)chanceToLosePacket)
 			return;
 
 	}

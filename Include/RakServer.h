@@ -23,6 +23,7 @@
 #include "RakPeer.h"
 #include "RakServerInterface.h"
 #include "Export.h"
+#include <random>
 
 /// This is a user-interface class to act as a game server.  All it does is implement some functionality on top of RakPeer.
 /// See the individual functions for what the class can do.
@@ -419,6 +420,7 @@ public:
 	virtual bool IsNetworkSimulatorActive( void );
 
 private:
+	std::mt19937 randomGenerator;
 	unsigned int seed, nextSeed;
 	RakNetTime broadcastPingsTime, nextSeedUpdate;
 	bool synchronizedRandomInteger, relayStaticClientData;

@@ -1,9 +1,9 @@
 #include "RakNetworkFactory.h"
 #include "RakPeerInterface.h"
-#include "Rand.h" // randomMT
 #include "PacketEnumerations.h" // Enumerations
 #include "NetworkTypes.h" // PlayerID
 #include <cstdio>
+#include <random>
 
 #ifdef _WIN32
 #include <conio.h>
@@ -15,6 +15,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #endif
+
+static std::mt19937 randomGenerator;
 
 #ifndef _WIN32
 static int kbhit(void)
@@ -99,7 +101,7 @@ int main(void)
 
 			if (ch=='d' || ch=='D')
 			{
-				index = randomMT() % NUMBER_OF_CLIENTS;
+				index = randomGenerator() % NUMBER_OF_CLIENTS;
 				
 				clients[index]->GetConnectionList(0, &numberOfSystems);
 				clients[index]->CloseConnection(serverID, false,0);
@@ -110,7 +112,7 @@ int main(void)
 			}
 			else if (ch=='c' || ch=='C')
 			{
-				index = randomMT() % NUMBER_OF_CLIENTS;
+				index = randomGenerator() % NUMBER_OF_CLIENTS;
 
 				clients[index]->GetConnectionList(0, &numberOfSystems);
 				clients[index]->Connect("127.0.0.1", serverPort, 0, 0);
@@ -124,7 +126,7 @@ int main(void)
 				printf("Randomly connecting and disconnecting each client\n");
 				for (index=0; index < NUMBER_OF_CLIENTS; index++)
 				{
-					if (NUMBER_OF_CLIENTS==1 || (randomMT()%2)==0)
+					if (NUMBER_OF_CLIENTS==1 || (randomGenerator()%2)==0)
 					{
 						if (clients[index]->IsActive())
 						{
