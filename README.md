@@ -27,7 +27,6 @@ protocol lives in the game code:
   `GetUseConnectionCookies`, `GetConnectionCookieLogging`, `GetMinConnectionTime`),
   `logprintf`, `_uiRndSrvCookieKey`, `_uiRndSrvChallenge`, `AuthKeyTable`,
   `CheckAuthKeyReply`, `DecodeDatagram` and `ProcessQueryPacket`.
-  `Samples/Handshake/server.cpp` is a complete example.
 
 ## Build
 
@@ -87,23 +86,3 @@ cmake --build build/android-arm64 --parallel
 
 Use a separate build directory for each ABI. The static library is built with
 position-independent code on Unix targets, including Android.
-
-## Samples
-
-Desktop native builds include the samples by default. For a library-only build,
-configure with `-DRAKNET_BUILD_SAMPLES=OFF`. Android and cross-builds default to
-OFF.
-
-| Sample | Description |
-|---|---|
-| Handshake | SA-MP 0.3DL client and server: connect, handshake, then idle. The auth key table is taken from `samp-server.exe` |
-| Query | SA-MP UDP query server and client |
-| RCON | SA-MP UDP RCON server and client |
-| BigPacketTest | Sends a 1 MB packet to test packet splitting |
-| BitStream | Reading and writing native types with BitStream |
-| DroppedConnectionTest | Behavior when a connection is dropped |
-| ReliableOrderedTest | Reliable ordered packet delivery |
-| RPC | Remote procedure calls |
-
-The Handshake, Query and RCON servers link `RakNetServer`. The Query and RCON
-servers take their server code from `Samples/Common/ServerHooks.cpp`.

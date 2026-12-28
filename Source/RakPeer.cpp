@@ -1446,7 +1446,6 @@ void RakPeer::SendStaticData( const PlayerID target )
 // Description:
 // Length should be under 400 bytes, as a security measure against flood attacks
 // Sets the data to send with an  (LAN server discovery) /(offline ping) response
-// See the Ping sample project for how this is used.
 // data: a block of data to store, or 0 for none
 // length: The length of data in bytes, or 0 for none
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
