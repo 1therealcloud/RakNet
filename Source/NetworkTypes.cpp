@@ -18,16 +18,6 @@
 #include <string.h>
 #include <stdio.h>
 
-#ifdef _WIN32
-// IP_DONTFRAGMENT is different between winsock 1 and winsock 2.  Therefore, Winsock2.h must be linked againt Ws2_32.lib
-// winsock.h must be linked against WSock32.lib.  If these two are mixed up the flag won't work correctly
-#include <winsock2.h>
-#include <stdlib.h> // itoa
-#else
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#endif
 
 // Defaults to not in peer to peer mode for NetworkIDs.  This only sends the localSystemId portion in the BitStream class
 // This is what you want for client/server, where the server assigns all NetworkIDs and it is unnecessary to transmit the full structure.
@@ -66,10 +56,6 @@ char *PlayerID::ToString(bool writePort) const
 		sprintf(str, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
 	
 	return (char*) str;
-}
-void PlayerID::SetBinaryAddress(const char *str)
-{
-	binaryAddress=inet_addr(str);
 }
 
 NetworkID& NetworkID::operator = ( const NetworkID& input )

@@ -147,26 +147,26 @@ public:
 	// --------------------------------------------------------------------------------------------Remote Procedure Call Functions - Functions to initialize and perform RPC--------------------------------------------------------------------------------------------
 	/// \ingroup RAKNET_RPC
 	/// Register a C or static member function as available for calling as a remote procedure call
-	/// \param[in] uniqueID A null-terminated unique string to identify this procedure.  See RegisterClassMemberRPC() for class member functions.
+	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] functionPointer(...) The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered
 	// for samp compatibility
 	virtual void RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPointer ) ( RPCParameters *rpcParms ) )=0;
 
 	/// \ingroup RAKNET_RPC
 	/// Register a C++ member function as available for calling as a remote procedure call.
-	/// \param[in] uniqueID A null terminated string to identify this procedure. Recommended you use the macro REGISTER_CLASS_MEMBER_RPC to create the string.  Use RegisterAsRemoteProcedureCall() for static functions.
+	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] functionPointer The name of the function to be used as a function pointer. This can be called whether active or not, and registered functions stay registered unless unregistered with UnregisterAsRemoteProcedureCall
 	/// \sa The sample ObjectMemberRPC.cpp
 	virtual void RegisterClassMemberRPC( char* uniqueID, void *functionPointer )=0;
 
 	/// \ingroup RAKNET_RPC
 	/// Unregisters a C function as available for calling as a remote procedure call that was formerly registered with RegisterAsRemoteProcedureCall. Only call offline.
-	/// \param[in] uniqueID A string of only letters to identify this procedure.  Recommended you use the macro CLASS_MEMBER_ID for class member functions.
+	/// \param[in] uniqueID The one byte id of the procedure
 	virtual void UnregisterAsRemoteProcedureCall( char* uniqueID )=0;
 
 	/// \ingroup RAKNET_RPC
 	/// Calls a C function on the remote system that was already registered using RegisterAsRemoteProcedureCall().
-	/// \param[in] uniqueID A NULL terminated string identifying the function to call.  Recommended you use the macro CLASS_MEMBER_ID for class member functions.
+	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] data The data to send
 	/// \param[in] bitLength The number of bits of \a data
 	/// \param[in] priority What priority level to send on. See NetworkTypes.h.
@@ -184,7 +184,7 @@ public:
 	/// Calls a C function on the remote system that was already registered using RegisterAsRemoteProcedureCall.
 	/// If you want that function to return data you should call RPC from that system in the same wayReturns true on a successful packet
 	/// send (this does not indicate the recipient performed the call), false on failure
-	/// \param[in] uniqueID A NULL terminated string identifying the function to call.  Recommended you use the macro CLASS_MEMBER_ID for class member functions.
+	/// \param[in] uniqueID The one byte id of the procedure
 	/// \param[in] data The data to send
 	/// \param[in] bitLength The number of bits of \a data
 	/// \param[in] priority What priority level to send on. See NetworkTypes.h.

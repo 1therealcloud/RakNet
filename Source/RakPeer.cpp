@@ -827,7 +827,7 @@ unsigned short RakPeer::GetMaximumNumberOfPeers( void ) const
 // Register a C function as available for calling as a remote procedure call
 //
 // Parameters:
-// uniqueID: A string of only letters to identify this procedure.  Recommended you use the macro CLASS_MEMBER_ID for class member functions
+// uniqueID: The one byte id of the procedure
 // functionName(...): The name of the C function or C++ singleton to be used as a function pointer
 // This can be called whether the client is active or not, and registered functions stay registered unless unregistered with
 // UnregisterAsRemoteProcedureCall
@@ -856,7 +856,7 @@ void RakPeer::RegisterClassMemberRPC( char* uniqueID, void *functionPointer )
 // with RegisterAsRemoteProcedureCall
 //
 // Parameters:
-// uniqueID: A null terminated string to identify this procedure.  Must match the parameter
+// uniqueID: The one byte id of the procedure
 // passed to RegisterAsRemoteProcedureCall
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // for samp compatibility
@@ -873,7 +873,7 @@ void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 // Returns true on a successful packet send (this does not indicate the recipient performed the call), false on failure
 //
 // Parameters:
-// uniqueID: A string of only letters to identify this procedure.  Recommended you use the macro CLASS_MEMBER_ID for class member functions.  Must match the parameter
+// uniqueID: The one byte id of the procedure
 // data: The block of data to send
 // length: The size in BITS of the data to send
 // bitStream: The bitstream to send
