@@ -264,7 +264,8 @@ bool RakClient::IsConnected( void ) const
 
 unsigned int RakClient::GetSynchronizedRandomInteger( void ) const
 {
-	if ( RakNet::GetTime() > nextSeedUpdate )
+	// The difference is signed because the time wraps around
+	if ( ( int ) ( RakNet::GetTime() - nextSeedUpdate ) > 0 )
 		return nextSeed;
 	else
 		return seed;

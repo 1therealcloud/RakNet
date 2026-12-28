@@ -24,6 +24,8 @@
 
 RakServer::RakServer()
 {
+	seed = 0;
+	nextSeed = 0;
 	nextSeedUpdate = 0;
 	synchronizedRandomInteger = false;
 }
@@ -53,6 +55,7 @@ bool RakServer::Start( unsigned short AllowedPlayers, unsigned int depreciated, 
 
 	// Random number seed
 	RakNetTime time = RakNet::GetTime();
+	nextSeedUpdate = time;
 	randomGenerator.seed( (unsigned int) time );
 	seed = randomGenerator();
 
@@ -117,10 +120,12 @@ Packet* RakServer::Receive( void )
 	{
 		RakNetTime time = RakNet::GetTime();
 
-		if ( time > nextSeedUpdate || ( packet && packet->data[ 0 ] == ID_NEW_INCOMING_CONNECTION ) )
+		// The difference is signed because the time wraps around
+		const bool update = ( int ) ( time - nextSeedUpdate ) >= 0;
+
+		if ( update )
 		{
-			if ( time > nextSeedUpdate )
-				nextSeedUpdate = time + 9000; // Seeds are updated every 9 seconds
+			nextSeedUpdate = time + 9000; // Seeds are updated every 9 seconds
 
 			seed = nextSeed;
 
@@ -128,18 +133,22 @@ Packet* RakServer::Receive( void )
 
 			if ( nextSeed % 2 == 0 )   // Even
 				nextSeed--; // make odd
+		}
 
+		// Who has just connected gets the seeds all the others have
+		if ( update || ( packet && packet->data[ 0 ] == ID_NEW_INCOMING_CONNECTION ) )
+		{
 			RakNet::BitStream outBitStream(sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned char)+sizeof(unsigned int)+sizeof(unsigned int));
 			outBitStream.Write((unsigned char) ID_TIMESTAMP);
-			outBitStream.Write((unsigned int) RakNet::GetTime());
+			outBitStream.Write((unsigned int) (nextSeedUpdate - 9000)); // The client adds 9000 itself
 			outBitStream.Write((unsigned char) ID_SET_RANDOM_NUMBER_SEED);
 			outBitStream.Write(seed);
 			outBitStream.Write(nextSeed);
 
-			if ( packet && packet->data[ 0 ] == ID_NEW_INCOMING_CONNECTION )
-				Send( &outBitStream, SYSTEM_PRIORITY, RELIABLE, 0, packet->playerId, false );
-			else
+			if ( update )
 				Send( &outBitStream, SYSTEM_PRIORITY, RELIABLE, 0, UNASSIGNED_PLAYER_ID, true );
+			else
+				Send( &outBitStream, SYSTEM_PRIORITY, RELIABLE, 0, packet->playerId, false );
 		}
 	}
 
