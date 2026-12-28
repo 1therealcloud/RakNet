@@ -31,7 +31,6 @@ namespace RakNet
 #define BITS_TO_BYTES(x) (((x)+7)>>3)
 #define BYTES_TO_BITS(x) ((x)<<3)
 
-/// \sa NetworkIDGenerator.h
 typedef unsigned char UniqueIDType;
 typedef unsigned short PlayerIndex;
 typedef unsigned char RPCIndex;

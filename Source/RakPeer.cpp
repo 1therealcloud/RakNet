@@ -38,8 +38,6 @@
 #include "DS_HuffmanEncodingTree.h"
 #include "PluginInterface.h"
 #include "StringCompressor.h"
-#include "StringTable.h"
-#include "NetworkIDGenerator.h"
 #include "NetworkTypes.h"
 #include "RakSleep.h"
 #include "RouterInterface.h"
@@ -142,7 +140,6 @@ Packet *AllocPacket(unsigned dataSize, unsigned char *data)
 RakPeer::RakPeer()
 {
 	StringCompressor::AddReference();
-	StringTable::AddReference();
 
 	memset( frequencyTable, 0, sizeof( unsigned int ) * 256 );
 	rawBytesSent = rawBytesReceived = compressedBytesSent = compressedBytesReceived = 0;
@@ -194,7 +191,6 @@ RakPeer::~RakPeer()
 
 
 	StringCompressor::RemoveReference();
-	StringTable::RemoveReference();
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1024,7 +1020,7 @@ void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 // broadcast - Send this packet to everyone.
 // playerId: Who to send this packet to, or in the case of broadcasting who not to send it to. Use UNASSIGNED_PLAYER_ID to specify none
 // broadcast: True to send this packet to all connected systems.  If true, then playerId specifies who not to send the packet to.
-// networkID: For static functions, pass UNASSIGNED_NETWORK_ID.  For member functions, you must derive from NetworkIDGenerator and pass the value returned by NetworkIDGenerator::GetNetworkID for that object.
+// networkID: For static functions, pass UNASSIGNED_NETWORK_ID.
 // replyFromTarget: If 0, this function is non-blocking.  Otherwise it will block while waiting for a reply from the target procedure, which is remtely written to RPCParameters::replyToSender and copied to replyFromTarget.  The block will return early on disconnect or if the sent packet is unreliable and more than 3X the ping has elapsed.
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // for samp compatibility
