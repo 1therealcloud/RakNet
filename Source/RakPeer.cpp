@@ -3577,7 +3577,7 @@ bool RakPeer::RunUpdateCycle( void )
 						lastPing = remoteSystem->pingAndClockDifferential[ remoteSystem->pingAndClockDifferentialWriteIndex ].pingTime;
 
 						// Ignore super high spikes in the average, but the second in a row is the new ping
-						if ( lastPing <= 0 || ( ( ping < ( lastPing * 3 ) ) && ping < 1200 ) || ( ping < 10000 && ++remoteSystem->ignoredPings >= 2 ) )
+						if ( ping < 10000 && ( lastPing <= 0 || ( ( ping < ( lastPing * 3 ) ) && ping < 1200 ) || ++remoteSystem->ignoredPings >= 2 ) )
 						{
 							remoteSystem->ignoredPings = 0;
 							remoteSystem->pingAndClockDifferential[ remoteSystem->pingAndClockDifferentialWriteIndex ].pingTime = ( unsigned short ) ping;
@@ -3588,7 +3588,6 @@ bool RakPeer::RunUpdateCycle( void )
 								remoteSystem->lowestPing = (unsigned short) ping;
 
 							// Most packets should arrive by the ping time.
-							assert(ping < 10000); // Sanity check - could hit due to negative pings causing the var to overflow
 							remoteSystem->reliabilityLayer.SetPing( (unsigned short) ping );
 
 							if ( ++( remoteSystem->pingAndClockDifferentialWriteIndex ) == PING_TIMES_ARRAY_SIZE )
