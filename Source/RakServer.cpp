@@ -70,7 +70,7 @@ bool RakServer::Start( unsigned short AllowedPlayers, unsigned int depreciated, 
 
 void RakServer::SetPassword( const char *_password )
 {
-	if ( _password )
+	if ( _password && _password[ 0 ] )
 	{
 		RakPeer::SetIncomingPassword( _password, ( int ) strlen( _password ) + 1 );
 	}
