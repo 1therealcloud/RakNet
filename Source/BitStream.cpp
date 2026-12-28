@@ -274,9 +274,13 @@ void BitStream::Write0( void )
 {
 	AddBitsAndReallocate( 1 );
 	
+	const int numberOfBitsMod8 = numberOfBitsUsed & 7;
+	
 	// New bytes need to be zeroed
-	if ( ( numberOfBitsUsed & 7 ) == 0 )
+	if ( numberOfBitsMod8 == 0 )
 		data[ numberOfBitsUsed >> 3 ] = 0;
+	else
+		data[ numberOfBitsUsed >> 3 ] &= ~( 0x80 >> numberOfBitsMod8 ); // There is an old bit after SetWriteOffset
 		
 	numberOfBitsUsed++;
 }
@@ -370,43 +374,45 @@ void BitStream::WriteBits( const unsigned char *input, int numberOfBitsToWrite, 
 		return;
 	
 	AddBitsAndReallocate( numberOfBitsToWrite );
-	int offset = 0;
-	unsigned char dataByte;
-	int numberOfBitsUsedMod8;
+
+	const int shift = numberOfBitsUsed & 7;
+	const int numberOfBytes = numberOfBitsToWrite >> 3;
+	const int numberOfBitsLeft = numberOfBitsToWrite & 7;
+	unsigned char *output = data + ( numberOfBitsUsed >> 3 );
+	numberOfBitsUsed += numberOfBitsToWrite;
 	
-	numberOfBitsUsedMod8 = numberOfBitsUsed & 7;
-	
-	// Faster to put the while at the top surprisingly enough
-	while ( numberOfBitsToWrite > 0 )
-		//do
+	if ( shift == 0 )
+		memcpy( output, input, numberOfBytes );
+	else if ( numberOfBytes > 0 )
 	{
-		dataByte = *( input + offset );
+		// Every byte is divided between two, the first one keeps its bits before the offset
+		output[ 0 ] = ( unsigned char ) ( ( output[ 0 ] & ( 0xFF00 >> shift ) ) | ( input[ 0 ] >> shift ) );
+		for ( int i = 1; i < numberOfBytes; i++ )
+			output[ i ] = ( unsigned char ) ( ( input[ i - 1 ] << ( 8 - shift ) ) | ( input[ i ] >> shift ) );
+		output[ numberOfBytes ] = ( unsigned char ) ( input[ numberOfBytes - 1 ] << ( 8 - shift ) );
+	}
+	
+	if ( numberOfBitsLeft == 0 )
+		return;
+	
+	unsigned char dataByte = input[ numberOfBytes ];
+	output += numberOfBytes;
+	
+	if ( rightAlignedBits )   // rightAlignedBits means in the case of a partial byte, the bits are aligned from the right (bit 0) rather than the left (as in the normal internal representation)
+		dataByte <<= 8 - numberOfBitsLeft;  // shift left to get the bits on the left, as in our internal representation
+	else
+		dataByte &= 0xFF00 >> numberOfBitsLeft;
+	
+	if ( shift == 0 )
+		*output = dataByte;
+	else
+	{
+		// Only the written bits are replaced, there can be old ones after SetWriteOffset
+		const int mask = ( ( 0xFF00 >> numberOfBitsLeft ) & 0xFF ) >> shift;
+		*output = ( unsigned char ) ( ( *output & ~mask ) | ( dataByte >> shift ) );
 		
-		if ( numberOfBitsToWrite < 8 && rightAlignedBits )   // rightAlignedBits means in the case of a partial byte, the bits are aligned from the right (bit 0) rather than the left (as in the normal internal representation)
-			dataByte <<= 8 - numberOfBitsToWrite;  // shift left to get the bits on the left, as in our internal representation
-			
-		// Writing to a new byte each time
-		if ( numberOfBitsUsedMod8 == 0 )
-			* ( data + ( numberOfBitsUsed >> 3 ) ) = dataByte;
-		else
-		{
-			// Copy over the new data.
-			*( data + ( numberOfBitsUsed >> 3 ) ) |= dataByte >> ( numberOfBitsUsedMod8 ); // First half
-			
-			if ( 8 - ( numberOfBitsUsedMod8 ) < 8 && 8 - ( numberOfBitsUsedMod8 ) < numberOfBitsToWrite )   // If we didn't write it all out in the first half (8 - (numberOfBitsUsed%8) is the number we wrote in the first half)
-			{
-				*( data + ( numberOfBitsUsed >> 3 ) + 1 ) = (unsigned char) ( dataByte << ( 8 - ( numberOfBitsUsedMod8 ) ) ); // Second half (overlaps byte boundary)
-			}
-		}
-		
-		if ( numberOfBitsToWrite >= 8 )
-			numberOfBitsUsed += 8;
-		else
-			numberOfBitsUsed += numberOfBitsToWrite;
-		
-		numberOfBitsToWrite -= 8;
-		
-		offset++;
+		if ( numberOfBitsLeft > 8 - shift )
+			output[ 1 ] = ( unsigned char ) ( dataByte << ( 8 - shift ) ); // Second half (overlaps byte boundary)
 	}
 }
 

@@ -354,7 +354,7 @@ namespace RakNet
 		/// \param[in] offset the offset from the start of the array. 
 		/// \attention 
 		/// Dangerous if you don't know what you are doing! 	
-		/// For efficiency reasons you can only write mid-stream if your data is byte aligned.
+		/// What is written from there replaces the old bits, but a byte that is written from its first bit loses the rest of its bits.
 		void SetWriteOffset( const int offset );
 		
 		/// Returns the length in bits of the stream
