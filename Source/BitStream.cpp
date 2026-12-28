@@ -19,15 +19,11 @@
 #include <memory.h>
 #include <stdio.h>
 #include <string.h>
-#include <math.h>
-#include <float.h>
 #ifdef _WIN32
 #include <winsock2.h> // htonl
 #else
 #include <arpa/inet.h>
 #endif
-
-// Was included for memset which now comes from string.h instead
 
 using namespace RakNet;
 
@@ -41,9 +37,6 @@ BitStream::BitStream()
 	numberOfBitsAllocated = BITSTREAM_STACK_ALLOCATION_SIZE * 8;
 	readOffset = 0;
 	data = ( unsigned char* ) stackData;
-	
-#ifdef _DEBUG	
-#endif
 	copyData = true;
 }
 
@@ -100,36 +93,8 @@ BitStream::BitStream( unsigned char* _data, unsigned int lengthInBytes, bool _co
 }
 
 BitStream::BitStream( char* _dataC, unsigned int lengthInBytes, bool _copyData )
+	: BitStream( reinterpret_cast<unsigned char*>(_dataC), lengthInBytes, _copyData )
 {
-	unsigned char* _data = reinterpret_cast<unsigned char*>(_dataC);
-	numberOfBitsUsed = lengthInBytes << 3;
-	readOffset = 0;
-	copyData = _copyData;
-	numberOfBitsAllocated = lengthInBytes << 3;
-
-	if ( copyData )
-	{
-		if ( lengthInBytes > 0 )
-		{
-			if (lengthInBytes <= BITSTREAM_STACK_ALLOCATION_SIZE)
-			{
-				data = ( unsigned char* ) stackData;
-				numberOfBitsAllocated = BITSTREAM_STACK_ALLOCATION_SIZE << 3;
-			}
-			else
-			{
-				data = ( unsigned char* ) malloc( lengthInBytes );
-			}
-#ifdef _DEBUG
-			assert( data );
-#endif
-			memcpy( data, _data, lengthInBytes );
-		}
-		else
-			data = 0;
-	}
-	else
-		data = ( unsigned char* ) _data;
 }
 
 // Use this if you pass a pointer copy to the constructor (_copyData==false) and want to overallocate to prevent reallocation
@@ -152,10 +117,6 @@ void BitStream::Reset( void )
 	// Note:  Do NOT reallocate memory because BitStream is used
 	// in places to serialize/deserialize a buffer. Reallocation
 	// is a dangerous operation (may result in leaks).
-	
-	if ( numberOfBitsUsed > 0 )
-	{
-	}
 	
 	// Don't free memory here for speed efficiency
 	numberOfBitsUsed = 0;
@@ -281,7 +242,7 @@ void BitStream::Write1( void )
 }
 
 #ifdef _MSC_VER
-#pragma warning( disable : 4800 ) // warning C4100: <variable name> : unreferenced formal parameter
+#pragma warning( disable : 4800 ) // warning C4800: forcing value to bool
 #endif
 // Returns true if the next data read is a 1, false if it is a 0
 bool BitStream::ReadBit( void )
@@ -294,7 +255,7 @@ bool BitStream::ReadBit( void )
 
 // Align the bitstream to the byte boundary and then write the specified number of bits.
 // This is faster than WriteBits but wastes the bits to do the alignment and requires you to call
-// SetReadToByteAlignment at the corresponding read position
+// ReadAlignedBytes at the corresponding read position
 void BitStream::WriteAlignedBytes( const unsigned char* input,
 	const int numberOfBytesToWrite )
 {
@@ -394,13 +355,6 @@ void BitStream::WriteBits( const unsigned char *input, int numberOfBitsToWrite, 
 		if ( numberOfBitsLeft > 8 - shift )
 			output[ 1 ] = ( unsigned char ) ( dataByte << ( 8 - shift ) ); // Second half (overlaps byte boundary)
 	}
-}
-
-// Set the stream to some initial data.  For internal use
-void BitStream::SetData( unsigned char *input )
-{
-	data=input;
-	copyData=false;
 }
 
 // Assume the input source points to a native type, compress and write it

@@ -98,7 +98,6 @@ namespace RakNet
 			bool SerializeDelta(bool writeToBitstream, templateType &currentValue);
 
 		/// Bidirectional serialize/deserialize any integral type to/from a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
-		/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 		/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 		/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
 		/// \param[in] writeToBitstream true to write from your data to this bitstream.  False to read from this bitstream and write to your data
@@ -111,7 +110,6 @@ namespace RakNet
 		/// the current value will be written.  Otherwise, a single bit will be written
 		/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 		/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-		/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 		/// \param[in] writeToBitstream true to write from your data to this bitstream.  False to read from this bitstream and write to your data
 		/// \param[in] currentValue The current value to write
 		/// \param[in] lastValue The last value to compare against.  Only used if \a writeToBitstream is true.
@@ -201,7 +199,6 @@ namespace RakNet
 			void WriteDelta(templateType currentValue);
 
 		/// Write any integral type to a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
-		/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 		/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 		/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
 		/// \param[in] var The value to write
@@ -212,7 +209,6 @@ namespace RakNet
 		/// the current value will be written.  Otherwise, a single bit will be written
 		/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 		/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-		/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 		/// \param[in] currentValue The current value to write
 		/// \param[in] lastValue The last value to compare against
 		template <class templateType>
@@ -222,7 +218,7 @@ namespace RakNet
 		template <class templateType>
 			void WriteCompressedDelta(templateType currentValue);
 
-		/// Read any integral type from a bitstream.  Define __BITSTREAM_NATIVE_END if you need endian swapping.
+		/// Read any integral type from a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
 		/// \param[in] var The value to read
 		template <class templateType>
 			bool Read(templateType &var);
@@ -237,7 +233,6 @@ namespace RakNet
 		/// Read any integral type from a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
 		/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 		/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-		/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 		/// \param[in] var The value to read
 		template <class templateType>
 			bool ReadCompressed(templateType &var);
@@ -247,7 +242,6 @@ namespace RakNet
 		/// the current value will be updated.
 		/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 		/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-		/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 		/// ReadCompressedDelta is only valid from a previous call to WriteDelta
 		/// \param[in] var The value to read
 		template <class templateType>
@@ -383,10 +377,6 @@ namespace RakNet
 		/// \param[out] _data The allocated copy of GetData()
 		int CopyData( unsigned char** _data ) const;
 		
-		/// Set the stream to some initial data.
-		/// \internal
-		void SetData( unsigned char *input );
-		
 		/// Gets the data that BitStream is writing to / reading from
 		/// Partial bytes are left aligned.
 		/// \return A pointer to the internal state 
@@ -406,7 +396,7 @@ namespace RakNet
 		/// Align the bitstream to the byte boundary and then write the
 		/// specified number of bits.  This is faster than WriteBits but
 		/// wastes the bits to do the alignment and requires you to call
-		/// ReadAlignedBits at the corresponding read position.
+		/// ReadAlignedBytes at the corresponding read position.
 		/// \param[in] input The data
 		/// \param[in] numberOfBytesToWrite The size of data. 
 		void WriteAlignedBytes( const unsigned char *input,	const int numberOfBytesToWrite );
@@ -423,14 +413,14 @@ namespace RakNet
 		/// Align the next write and/or read to a byte boundary.  This can
 		/// be used to 'waste' bits to byte align for efficiency reasons It
 		/// can also be used to force coalesced bitstreams to start on byte
-		/// boundaries so so WriteAlignedBits and ReadAlignedBits both
+		/// boundaries so WriteAlignedBytes and ReadAlignedBytes both
 		/// calculate the same offset when aligning.
 		void AlignWriteToByteBoundary( void );
 		
 		/// Align the next write and/or read to a byte boundary.  This can
 		/// be used to 'waste' bits to byte align for efficiency reasons It
 		/// can also be used to force coalesced bitstreams to start on byte
-		/// boundaries so so WriteAlignedBits and ReadAlignedBits both
+		/// boundaries so WriteAlignedBytes and ReadAlignedBytes both
 		/// calculate the same offset when aligning.
 		void AlignReadToByteBoundary( void );
 		
@@ -465,113 +455,6 @@ namespace RakNet
 		/// Reallocates (if necessary) in preparation of writing numberOfBitsToWrite 
 		void AddBitsAndReallocate( const int numberOfBitsToWrite );
 
-
-		/// ---- Member function template specialization declarations ----
-		// Used for VC7
-#if defined(_MSC_VER) && _MSC_VER == 1300
-		/// Write a bool to a bitstream
-		/// \param[in] var The value to write
-		template <>
-			void Write(bool var);
-
-		/// Write a playerID to a bitstream
-		/// \param[in] var The value to write
-		template <>
-			void Write(PlayerID var);
-
-		/// Write a playerID.  If the current value is different from the last value
-		/// the current value will be written.  Otherwise, a single bit will be written
-		/// \param[in] currentValue The current value to write
-		/// \param[in] lastValue The last value to compare against
-		template <>
-			void WriteDelta(PlayerID currentValue, PlayerID lastValue);
-
-		/// Write an networkID to a bitstream
-		/// \param[in] var The value to write
-		template <>
-			void Write(NetworkID var);
-
-		/// Write an networkID.  If the current value is different from the last value
-		/// the current value will be written.  Otherwise, a single bit will be written
-		/// \param[in] currentValue The current value to write
-		/// \param[in] lastValue The last value to compare against
-		template <>
-			void WriteDelta(NetworkID currentValue, NetworkID lastValue);
-
-		/// Write a bool delta.  Same thing as just calling Write
-		/// \param[in] currentValue The current value to write
-		/// \param[in] lastValue The last value to compare against
-		template <>
-			void WriteDelta(bool currentValue, bool lastValue);
-
-		template <>
-			void WriteCompressed(PlayerID var);
-
-		template <>
-			void WriteCompressed(NetworkID var);
-
-		template <>
-			void WriteCompressed(bool var);
-
-		/// For values between -1 and 1
-		template <>
-			void WriteCompressed(float var);
-
-		/// For values between -1 and 1
-		template <>
-			void WriteCompressed(double var);
-
-		/// Write a bool delta.  Same thing as just calling Write
-		/// \param[in] currentValue The current value to write
-		/// \param[in] lastValue The last value to compare against
-		template <>
-			void WriteCompressedDelta(bool currentValue, bool lastValue);
-
-		/// Save as WriteCompressedDelta(bool currentValue, templateType lastValue) when we have an unknown second bool
-		template <>
-			void WriteCompressedDelta(bool currentValue);
-
-		/// Read a bool from a bitstream
-		/// \param[in] var The value to read
-		template <>
-			bool Read(bool &var);
-
-		/// Read a playerID from a bitstream
-		/// \param[in] var The value to read
-		template <>
-			bool Read(PlayerID &var);
-
-		/// Read an NetworkID from a bitstream
-		/// \param[in] var The value to read
-		template <>
-			bool Read(NetworkID &var);
-
-		/// Read a bool from a bitstream
-		/// \param[in] var The value to read
-		template <>
-			bool ReadDelta(bool &var);
-
-		template <>
-			bool ReadCompressed(PlayerID &var);
-
-		template <>
-			bool ReadCompressed(NetworkID &var);
-
-		template <>
-			bool ReadCompressed(bool &var);
-
-		template <>
-			bool ReadCompressed(float &var);
-
-		/// For values between -1 and 1
-		template <>
-			bool ReadCompressed(double &var);
-
-		/// Read a bool from a bitstream
-		/// \param[in] var The value to read
-		template <>
-			bool ReadCompressedDelta(bool &var);
-#endif
 	public:
 		/// Assume the input source points to a native type, compress and write it.
 		void WriteCompressed( const unsigned char* input,	const int size, const bool unsignedData );
@@ -811,7 +694,7 @@ namespace RakNet
 		}
 	}
 
-	/// Write a playerID.  If the current value is different from the last value
+	/// Write a networkID.  If the current value is different from the last value
 	/// the current value will be written.  Otherwise, a single bit will be written
 	/// \param[in] currentValue The current value to write
 	/// \param[in] lastValue The last value to compare against
@@ -855,7 +738,6 @@ namespace RakNet
 	/// Write any integral type to a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
 	/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 	/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-	/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 	/// \param[in] var The value to write
 	template <class templateType>
 		inline void BitStream::WriteCompressed(templateType var)
@@ -933,7 +815,6 @@ namespace RakNet
 	/// the current value will be written.  Otherwise, a single bit will be written
 	/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 	/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-	/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 	/// \param[in] currentValue The current value to write
 	/// \param[in] lastValue The last value to compare against
 	template <class templateType>
@@ -977,7 +858,7 @@ namespace RakNet
 		Write(currentValue);
 	}
 
-	/// Read any integral type from a bitstream.  Define __BITSTREAM_NATIVE_END if you need endian swapping.
+	/// Read any integral type from a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
 	/// \param[in] var The value to read
 	template <class templateType>
 		inline bool BitStream::Read(templateType &var)
@@ -1065,7 +946,6 @@ namespace RakNet
 	/// Read any integral type from a bitstream.  Undefine __BITSTREAM_NATIVE_END if you need endian swapping.
 	/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 	/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-	/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 	/// \param[in] var The value to read
 	template <class templateType>
 		inline bool BitStream::ReadCompressed(templateType &var)
@@ -1144,7 +1024,6 @@ namespace RakNet
 	/// the current value will be updated.
 	/// For floating point, this is lossy, using 2 bytes for a float and 4 for a double.  The range must be between -1 and +1.
 	/// For non-floating point, this is lossless, but only has benefit if you use less than half the range of the type
-	/// If you are not using __BITSTREAM_NATIVE_END the opposite is true for types larger than 1 byte
 	/// ReadCompressedDelta is only valid from a previous call to WriteDelta
 	/// \param[in] var The value to read
 	template <class templateType>
