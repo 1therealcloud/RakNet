@@ -2900,6 +2900,12 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 					remoteSystem->connectMode=RakPeer::RemoteSystemStruct::REQUESTED_CONNECTION;
 					remoteSystem->weInitiatedTheConnection=true;
 
+					// The first ping, without it a message lost now is sent again only in 3 seconds.
+					// Not less than 100: a late reply to the request before the last one looks too fast
+					const RakNetTime sinceRequest = (RakNetTime)( time/(RakNetTimeNS)1000 ) - ( rcs->nextRequestTime - 1000 );
+					if ( sinceRequest < 1000 )
+						remoteSystem->reliabilityLayer.SetPing( sinceRequest < 100 ? 100 : sinceRequest );
+
 					RakNet::BitStream temp;
 
 					temp.Write( (unsigned char) ID_CONNECTION_REQUEST );
