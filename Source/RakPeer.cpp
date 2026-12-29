@@ -119,29 +119,27 @@ int PlayerIDAndIndexComp( const PlayerID &key, const PlayerIDAndIndex &data )
 #endif
 
 static const unsigned int SYN_COOKIE_OLD_RANDOM_NUMBER_DURATION = 5000;
-// for samp compatibility: keep the cookie outside the request queue.
-// Both are external globals in the original (the key sits in .data and is read at run time).
-// statics of GetStatistics/GetLocalIP hoisted to keep the original bss order
-static RakNetStatisticsStruct statisticsSum = {0};
+
+RakNetStatisticsStruct statisticsSum;
+
+#ifndef SAMPSRV
 unsigned short openConnectionCookie = 0;
-static unsigned char unusedPeerBss[16] = {0};
-static char localIpList[ 10 ][ 16 ] = {0};
+#endif
+// the connection request limits, only used by the server
+unsigned int lastIgnoredConnectionAddress = 0;
+RakNetTime lastConnectionRequestTime = 0;
+RakNetTime lastAcceptedConnectionTime = 0;
+unsigned int lastAcceptedConnectionAddress = 0;
+RakNetTime lastConnectionWarningTime = 0;
 unsigned short OPEN_CONNECTION_COOKIE_XOR = 0x6969;
 #ifdef SAMPSRV
 // for samp compatibility: the 0.3DL server's connection request limits.
-// The settings and the cookie key live in the server code; the names are ours.
 int GetUseConnectionCookies();
 int GetConnectionCookieLogging();
 int GetMinConnectionTime();
 extern unsigned int _uiRndSrvCookieKey;
 void logprintf(char* format, ...);
 void CheckAuthKeyReply(const char *data, int length, PlayerID playerId);
-
-static unsigned int lastIgnoredConnectionAddress = 0;
-static RakNetTime lastConnectionRequestTime = 0;
-static RakNetTime lastAcceptedConnectionTime = 0;
-static unsigned int lastAcceptedConnectionAddress = 0;
-static RakNetTime lastConnectionWarningTime = 0;
 #endif
 
 static const int MAX_OFFLINE_DATA_LENGTH=400; // I set this because I limit ID_CONNECTION_REQUEST to 512 bytes, and the password is appended to that packet.
@@ -1087,6 +1085,30 @@ void RakPeer::RegisterAsRemoteProcedureCall( char* uniqueID, void ( *functionPoi
 		return;
 
 	rpcMap.AddIdentifierWithFunction( *uniqueID, (void*)functionPointer, false );
+
+	/*
+	char uppercaseUniqueID[ 256 ];
+
+	int counter = 0;
+
+	while ( uniqueID[ counter ] )
+	{
+		uppercaseUniqueID[ counter ] = ( char ) toupper( uniqueID[ counter ] );
+		counter++;
+	}
+
+	uppercaseUniqueID[ counter ] = 0;
+
+	// Each id must be unique
+//#ifdef _DEBUG
+//	assert( rpcTree.IsIn( RPCNode( uppercaseUniqueID, functionName ) ) == false );
+//#endif
+
+	if (rpcTree.IsIn( RPCNode( uppercaseUniqueID, functionName ) ))
+		return;
+
+	rpcTree.Add( RPCNode( uppercaseUniqueID, functionName ) );
+	*/
 }
 
 // for samp compatibility
@@ -1112,6 +1134,29 @@ void RakPeer::UnregisterAsRemoteProcedureCall( char* uniqueID )
 {
 	// for samp compatibility: no-op
 	(void)uniqueID;
+
+	/*
+	char uppercaseUniqueID[ 256 ];
+
+	strcpy( uppercaseUniqueID, uniqueID );
+
+	int counter = 0;
+
+	while ( uniqueID[ counter ] )
+	{
+		uppercaseUniqueID[ counter ] = ( char ) toupper( uniqueID[ counter ] );
+		counter++;
+	}
+
+	uppercaseUniqueID[ counter ] = 0;
+
+	// Unique ID must exist
+#ifdef _DEBUG
+	assert( rpcTree.IsIn( RPCNode( uppercaseUniqueID, 0 ) ) == true );
+#endif
+
+	rpcTree.Del( RPCNode( uppercaseUniqueID, 0 ) );
+	*/
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1145,7 +1190,28 @@ bool RakPeer::RPC( char* uniqueID, const char *data, unsigned int bitLength, Pac
 	if ( uniqueID == 0 )
 		return false;
 
+	/*
+	if ( strlen( uniqueID ) > 256 )
+	{
+#ifdef _DEBUG
+		assert( 0 );
+#endif
+		return false; // Unique ID is too long
+	}
+	if (replyFromTarget && blockOnRPCReply==true)
+	{
+		// TODO - this should be fixed eventually
+		// Prevent a bug where function A calls B (blocking) which calls C back on the sender, which calls D, and C is blocking.
+		// blockOnRPCReply is a shared variable so making it unset would unset both blocks, rather than the lowest on the callstack
+		// Fix by tracking which function the reply is for.
+		return false;
+	}
+	*/
 	unsigned *sendList;
+//	bool callerAllocationDataUsed;
+//	char *userData; // RPC ID (the name of it) and a pointer to the data sent by the user
+//	int extraBuffer; // How many data bytes were allocated to hold the RPC header
+//	int dataBlockAllocationLength; // Total number of bytes to allocate for the packet
 	unsigned sendListSize;
 	unsigned remoteSystemIndex, sendListIndex; // Iterates into the list of remote systems
 
@@ -1739,7 +1805,7 @@ void RakPeer::SendStaticData( const PlayerID target )
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void RakPeer::SetOfflinePingResponse( const char *data, const unsigned int length )
 {
-	assert(length < 400);
+	//assert(length < 400);
 
 	rakPeerMutexes[ offlinePingResponse_Mutex ].Lock();
 	offlinePingResponse.Reset();
@@ -1870,7 +1936,7 @@ unsigned int RakPeer::GetNumberOfAddresses( void )
 
 	return i;
 #else
-	assert(0);
+	//assert(0);
 	return 0;
 #endif
 }
@@ -1889,7 +1955,7 @@ const char* RakPeer::PlayerIDToDottedIP( const PlayerID playerId ) const
 	in.s_addr = playerId.binaryAddress;
 	return inet_ntoa( in );
 #else
-	assert(0); // Not supported
+	//assert(0); // Not supported
 	return 0;
 #endif
 }
@@ -1901,7 +1967,7 @@ const char* RakPeer::PlayerIDToDottedIP( const PlayerID playerId ) const
 const char* RakPeer::GetLocalIP( unsigned int index )
 {
 #if !defined(_COMPATIBILITY_1)
-	char (&ipList)[ 10 ][ 16 ] = localIpList;
+	static char ipList[ 10 ][ 16 ];
 
 	if ( index >= 10 )
 		index = 9;
@@ -1912,7 +1978,7 @@ const char* RakPeer::GetLocalIP( unsigned int index )
 
 	return ipList[ index ];
 #else
-	assert(0);
+	//assert(0);
 	return 0;
 #endif
 }
@@ -2318,7 +2384,6 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 	if (playerId==UNASSIGNED_PLAYER_ID)
 	{
 		bool firstWrite=true;
-		RakNetStatisticsStruct &sum = statisticsSum;
 		RakNetStatisticsStruct *systemStats;
 		// Return a crude sum
 		for ( unsigned short i = 0; i < maximumNumberOfPeers; i++ )
@@ -2329,14 +2394,14 @@ RakNetStatisticsStruct * const RakPeer::GetStatistics( const PlayerID playerId )
 				
 				if (firstWrite==true)
 				{
-					memcpy(&sum, systemStats, sizeof(RakNetStatisticsStruct));
+					memcpy(&statisticsSum, systemStats, sizeof(RakNetStatisticsStruct));
 					firstWrite=false;
 				}
 				else
-					sum+=*systemStats;
+					statisticsSum+=*systemStats;
 			}
 		}
-		return &sum;
+		return &statisticsSum;
 	}
 	else
 	{
@@ -2385,7 +2450,7 @@ int RakPeer::GetIndexFromPlayerID( const PlayerID playerId, bool calledFromNetwo
 		index = remoteSystemLookup.GetIndexFromKey(playerId, &objectExists);
 		if (objectExists)
 		{
-			assert(remoteSystemList[remoteSystemLookup[index].index].playerId==playerId);
+			//assert(remoteSystemList[remoteSystemLookup[index].index].playerId==playerId);
 			return remoteSystemLookup[index].index;
 		}
 		else
@@ -2411,7 +2476,7 @@ bool RakPeer::SendConnectionRequest( const char* host, unsigned short remotePort
 	if (GetRemoteSystemFromPlayerID(playerId, false, true))
 		return false;
 
-	assert(passwordDataLength <= 256);
+	//assert(passwordDataLength <= 256);
 
 #ifdef _RAKNET_THREADSAFE
 	rakPeerMutexes[requestedConnectionList_Mutex].Lock();
@@ -2574,7 +2639,7 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem, un
 		if ( SetupIOCompletionPortSocket( index ) == false )
 		{
 			// Socket error
-			assert( 0 );
+			//assert( 0 );
 			return ;
 		}
 #endif
@@ -2901,10 +2966,10 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
     if ( (unsigned char)data[0] == ID_TIMESTAMP )
         incomingBitStream.IgnoreBits( 8 * (sizeof(RakNetTime) + sizeof(unsigned char)) );
 
-    // The native read overwrites only the low byte of the length argument.
-    // Its result is not checked before looking up the numeric RPC identifier.
-    incomingBitStream.ReadBits( (unsigned char *)&length, 8, true );
-    RPCIndex rpcIndex = rpcMap.GetIndexFromFunctionName( (unsigned char)length );
+    // the result is not checked
+    unsigned char uniqueIdentifier;
+    incomingBitStream.ReadBits( &uniqueIdentifier, 8, true );
+    RPCIndex rpcIndex = rpcMap.GetIndexFromFunctionName( uniqueIdentifier );
     if ( incomingBitStream.ReadCompressed( rpcParms.numberOfBitsOfData ) == false )
         return false;
     if ( rpcIndex == (RPCIndex)UNDEFINED_RPC_INDEX )
@@ -3118,7 +3183,7 @@ void RakPeer::SecuredConnectionConfirmation( RakPeer::RemoteSystemStruct * remot
 	}
 
 	memset( message, 0, sizeof( message ) );
-	assert( sizeof( message ) >= sizeof( randomNumber ) );
+	//assert( sizeof( message ) >= sizeof( randomNumber ) );
 
 #ifdef HOST_ENDIAN_IS_BIG
 	// Scramble the plaintext message
@@ -3728,7 +3793,7 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 			// If it is the first element in the queue, remove it from the queue.  Otherwise, set the playerId to UNASSIGNED_PLAYER_ID to cancel it out of order.
 			if (rcs->playerId==playerId)
 			{
-				assert(rcs->actionToTake==RakPeer::RequestedConnectionStruct::CONNECT);
+				//assert(rcs->actionToTake==RakPeer::RequestedConnectionStruct::CONNECT);
 
 				// You might get this when already connected because of cross-connections
 				remoteSystem=rakPeer->GetRemoteSystemFromPlayerID( playerId, true, true );
@@ -3827,16 +3892,18 @@ void ProcessNetworkPacket( const unsigned int binaryAddress, const unsigned shor
 	{
 #ifdef SAMPSRV
 		// for samp compatibility: the client must answer with the cookie the server gave it
-		unsigned short cookie = *(unsigned short*)(data + 1);
+		unsigned short cookie;
+		memcpy( &cookie, data + 1, sizeof(cookie) );
 		if ( GetUseConnectionCookies() &&
-			(unsigned short)(cookie ^ OPEN_CONNECTION_COOKIE_XOR) != (unsigned short)(binaryAddress ^ _uiRndSrvCookieKey) )
+			(cookie ^ OPEN_CONNECTION_COOKIE_XOR) != (unsigned short)(_uiRndSrvCookieKey ^ binaryAddress) )
 		{
 			if ( GetConnectionCookieLogging() )
 				logprintf("[connection] %s requests connection cookie.", playerId.ToString(true));
 
 			unsigned char c[3];
 			c[0] = ID_OPEN_CONNECTION_COOKIE;
-			*(unsigned short*)(c + 1) = (unsigned short)(binaryAddress ^ _uiRndSrvCookieKey);
+			unsigned short serverCookie = (unsigned short)(_uiRndSrvCookieKey ^ binaryAddress);
+			memcpy( c + 1, &serverCookie, sizeof(serverCookie) );
 			SocketLayer::Instance()->SendTo( rakPeer->connectionSocket, (char*)&c, 3, playerId.binaryAddress, playerId.port );
 			return;
 		}
@@ -4422,8 +4489,15 @@ bool RakPeer::RunUpdateCycle( void )
 						if ( data ) // for samp compatibility
 							delete [] data;
 					}
-					else if ( (unsigned char)data[0] == ID_AUTH_KEY && HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
+					else if ( (unsigned char)data[0] == ID_AUTH_KEY )
 					{
+						if ( !HandleAuthKeyPacket((const char *)data, byteSize, playerId) )
+						{
+							CloseConnectionInternal( playerId, false, true, 0 );
+#if !defined(_COMPATIBILITY_1)
+							AddToBanList(PlayerIDToDottedIP(playerId), remoteSystem->reliabilityLayer.GetTimeoutTime());
+#endif
+						}
 						if ( data ) // for samp compatibility
 							delete [] data;
 					}
@@ -4537,7 +4611,7 @@ bool RakPeer::RunUpdateCycle( void )
 								remoteSystem->lowestPing = (unsigned short) ping;
 
 							// Most packets should arrive by the ping time.
-							assert(ping < 10000); // Sanity check - could hit due to negative pings causing the var to overflow
+							//assert(ping < 10000); // Sanity check - could hit due to negative pings causing the var to overflow
 							remoteSystem->reliabilityLayer.SetPing( (unsigned short) ping );
 
 							if ( ++( remoteSystem->pingAndClockDifferentialWriteIndex ) == PING_TIMES_ARRAY_SIZE )
@@ -4852,13 +4926,13 @@ void* UpdateNetworkLoop( void* arguments )
 	// 2nd parameter of false means synchronization timer instead of manual-reset timer
 	timerHandle = CreateWaitableTimer( NULL, FALSE, 0 );
 
-	assert( timerHandle );
+	//assert( timerHandle );
 
 	dueTime.QuadPart = -10000 * rakPeer->threadSleepTimer; // 10000 is 1 ms?
 
 	BOOL success = SetWaitableTimer( timerHandle, &dueTime, rakPeer->threadSleepTimer, NULL, NULL, FALSE );
 
-	assert( success );
+	//assert( success );
 
 #endif
 #endif

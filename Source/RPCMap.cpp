@@ -21,7 +21,8 @@
 
 RPCMap::RPCMap()
 {
-    memset(rpcSet, 0, sizeof(rpcSet));
+    for (unsigned i = 0; i < 256; ++i)
+        rpcSet[i] = 0;
 }
 
 RPCMap::~RPCMap()
@@ -33,8 +34,9 @@ void RPCMap::Clear(void)
 {
     for (unsigned i = 0; i < 256; ++i)
     {
-        if (rpcSet[i])
-            delete rpcSet[i];
+        RPCNode *node = rpcSet[i];
+        if (node)
+            delete node;
         rpcSet[i] = 0;
     }
 }
@@ -62,57 +64,3 @@ void RPCMap::AddIdentifierWithFunction(unsigned char uniqueIdentifier, void *fun
     node->isPointerToMember = isPointerToMember;
     rpcSet[uniqueIdentifier] = node;
 }
-
-#ifdef SAMPSRV
-RPCNode *RPCMap::GetNodeFromFunctionName(int *uniqueIdentifier)
-{
-    if (uniqueIdentifier == 0)
-        return 0;
-
-    return rpcSet[*((unsigned char*)uniqueIdentifier)];
-}
-
-RPCIndex RPCMap::GetIndexFromFunctionName(int *uniqueIdentifier)
-{
-    if (uniqueIdentifier == 0)
-        return (RPCIndex)UNDEFINED_RPC_INDEX;
-
-    // for samp compatibility: return the low byte directly
-    return GetIndexFromFunctionName(*((unsigned char*)uniqueIdentifier));
-}
-
-// Adapter for callers using the fork's pointer-ID API.
-void RPCMap::AddIdentifierWithFunction(int *uniqueIdentifier, void *functionPointer, bool isPointerToMember)
-{
-    if (uniqueIdentifier == 0 || functionPointer == 0)
-        return;
-    AddIdentifierWithFunction(*((unsigned char*)uniqueIdentifier), functionPointer, isPointerToMember);
-}
-
-void RPCMap::AddIdentifierAtIndex(RPCIndex insertionIndex)
-{
-    const unsigned char index = (unsigned char)insertionIndex;
-
-    if (rpcSet[index])
-        delete rpcSet[index];
-
-    RPCNode *node = new RPCNode;
-    node->uniqueIdentifier = index;
-    node->functionPointer = 0;
-    node->isPointerToMember = false;
-    rpcSet[index] = node;
-}
-
-void RPCMap::RemoveNode(int *uniqueIdentifier)
-{
-    if (uniqueIdentifier == 0)
-        return;
-
-    const unsigned char index = *((unsigned char*)uniqueIdentifier);
-    if (rpcSet[index])
-    {
-        delete rpcSet[index];
-        rpcSet[index] = 0;
-    }
-}
-#endif

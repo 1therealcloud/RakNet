@@ -39,13 +39,6 @@ public:
 	RPCNode *GetNodeFromFunctionName(unsigned char uniqueIdentifier);
 	RPCIndex GetIndexFromFunctionName(unsigned char uniqueIdentifier);
 	void AddIdentifierWithFunction(unsigned char uniqueIdentifier, void *functionPointer, bool isPointerToMember);
-#ifdef SAMPSRV
-	RPCNode *GetNodeFromFunctionName(int *uniqueIdentifier);
-	RPCIndex GetIndexFromFunctionName(int *uniqueIdentifier);
-	void AddIdentifierWithFunction(int *uniqueIdentifier, void *functionPointer, bool isPointerToMember);
-	void AddIdentifierAtIndex(RPCIndex insertionIndex);
-	void RemoveNode(int *uniqueIdentifier);
-#endif
 protected:
 	RPCNode *rpcSet[256];
 };

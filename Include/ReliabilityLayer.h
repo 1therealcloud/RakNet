@@ -311,7 +311,9 @@ private:
 //	int RECEIVED_PACKET_LOG_LENGTH, requestedReceivedPacketLogLength; // How big the receivedPackets array is
 //	unsigned int *receivedPackets;
 	unsigned int blockWindowIncreaseUntilTime;
+public:
 	RakNetStatisticsStruct statistics;
+private:
 	unsigned int reliabilitySizeInBits;
 
 	/// Memory-efficient receivedPackets algorithm:

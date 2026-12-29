@@ -366,7 +366,6 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 	//int numberOfAcksInFrame = 0;
 	RakNetTimeNS time;
 	bool indexFound;
-	int count, size;
 	MessageNumberType holeCount;
 	unsigned i;
 	unsigned ackedHistogramCounter;
@@ -758,8 +757,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 							// Cycle through the list until nothing is found
 							orderingListAtOrderingStream->Beginning();
 							indexFound=false;
-							size=orderingListAtOrderingStream->Size();
-							count=0;
+							int size=orderingListAtOrderingStream->Size();
+							int count=0;
 
 							while (count++ < size)
 							{
@@ -1305,7 +1304,7 @@ void ReliabilityLayer::SendBitStream( SOCKET s, PlayerID playerId, RakNet::BitSt
 		statistics.encryptionBitsSent += ( length - oldLength ) * 8;
 
 #ifdef TEA_ENCRYPTOR
-		assert( ( length % 8 ) == 0 );
+		//assert( ( length % 8 ) == 0 );
 #else
 		assert( ( length % 16 ) == 0 );
 #endif
@@ -1910,7 +1909,13 @@ InternalPacket* ReliabilityLayer::CreateInternalPacketFromBitStream( RakNet::Bit
 #endif
 
 	// for samp compatibility: reject reliability values 0..5
-	if ( reliability < UNRELIABLE || bitStreamSucceeded == false )
+	if ( reliability < UNRELIABLE )
+	{
+		internalPacketPool.ReleasePointer( internalPacket );
+		return 0;
+	}
+
+	if ( bitStreamSucceeded == false )
 	{
 		internalPacketPool.ReleasePointer( internalPacket );
 		return 0;

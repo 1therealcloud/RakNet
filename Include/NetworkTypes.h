@@ -52,7 +52,8 @@ typedef long long RakNetTimeNS;
 #endif
 
 // for samp compatibility: pack public network and RPC structures
-#pragma pack(push, 1)
+#pragma pack(push)
+#pragma pack(1)
 
 /// \brief Unique identifier for a system.
 /// Corresponds to a network address

@@ -21,8 +21,8 @@
 
 // for samp compatibility: state of the previous verbosity level 1 call (external globals in the original)
 unsigned lastSampleTime = 0;
-unsigned __int64 lastSentBits = 0;
-unsigned __int64 lastReceivedBits = 0;
+unsigned long long lastSentBits = 0;
+unsigned long long lastReceivedBits = 0;
 
 void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLevel) {
     if (!s) {
@@ -37,9 +37,11 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
         // for samp compatibility: rates since the previous call
         if (lastSampleTime == 0)
             lastSampleTime = s->connectionStartTime;
+        unsigned sent = (unsigned)(s->totalBitsSent - lastSentBits);
+        unsigned received = (unsigned)(s->bitsReceived - lastReceivedBits);
         elapsedTime = (int)(time-lastSampleTime) / 1000.0;
-        bpsSent = (double) (unsigned)(s->totalBitsSent - lastSentBits) / elapsedTime;
-        bpsReceived = (double) (unsigned)(s->bitsReceived - lastReceivedBits) / elapsedTime;
+        bpsSent = (double) sent / elapsedTime;
+        bpsReceived = (double) received / elapsedTime;
         lastSentBits = s->totalBitsSent;
         lastReceivedBits = s->bitsReceived;
         lastSampleTime = RakNet::GetTime();
@@ -183,7 +185,7 @@ void StatisticsToString(RakNetStatisticsStruct* s,char* buffer,int verbosityLeve
             (unsigned)((s->totalBitsSent+7)>>3),
             s->acknowlegementsSent,s->acknowlegementsPending,s->messagesOnResendQueue,
             s->messageResends,(unsigned)((s->messagesTotalBitsResent+7)>>3),100.0f * ( float ) s->messagesTotalBitsResent / ( float ) s->totalBitsSent,
-            s->messagesReceived+s->invalidMessagesReceived+s->duplicateMessagesReceived,
+            s->duplicateMessagesReceived+s->invalidMessagesReceived+s->messagesReceived,
             (unsigned)((s->bitsReceived+s->bitsWithBadCRCReceived+7)>>3),
             s->acknowlegementsReceived,s->duplicateAcknowlegementsReceived);
     }
