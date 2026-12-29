@@ -20,8 +20,8 @@ using namespace RakNet;
 RakClientInterface *rakClient;
 RakServerInterface *rakServer;
 bool quit;
-int serverRpcId=101;
-int clientRpcId=102;
+char serverRpcId=101;
+char clientRpcId=102;
 
 void serverRPC(RPCParameters *rpcParameters)
 {
