@@ -135,12 +135,12 @@ void ReliabilityLayer::InitializeVariables( void )
 	memset( waitingForSequencedPacketWriteIndex, 0, NUMBER_OF_ORDERED_STREAMS * sizeof(OrderingIndexType) );
 	memset( &statistics, 0, sizeof( statistics ) );
 	statistics.connectionStartTime = RakNet::GetTime();
-	statistics.field_110 = RakNet::GetTime();
-	statistics.field_114 = 0;
-	statistics.field_118 = 0;
-	statistics.field_11C = RakNet::GetTime();
-	statistics.field_120 = 0;
-	statistics.field_124 = 0;
+	statistics.messagesSampleTime = RakNet::GetTime();
+	statistics.messagesThisSecond = 0;
+	statistics.messagesPerSecond = 0;
+	statistics.acksSampleTime = RakNet::GetTime();
+	statistics.acksThisSecond = 0;
+	statistics.acksPerSecond = 0;
 	nextStatisticsSnapshotTime = 0;
 	statisticsSnapshotMutex.lock();
 	statisticsSnapshot = statistics;
@@ -315,7 +315,7 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			for (messageNumber=incomingAcks.ranges[i].minIndex; messageNumber >= incomingAcks.ranges[i].minIndex && messageNumber <= incomingAcks.ranges[i].maxIndex; messageNumber++)
 			{
 				hasAcks=true;
-				++statistics.field_120;
+				++statistics.acksThisSecond;
 
 				auto acked=resendList.find(messageNumber);
 				if (acked!=resendList.end() && acked->second->resent==false)
@@ -358,16 +358,16 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 			}
 
 #ifdef SAMPSRV
-			if ((RakNetTime)(receiveTime - statistics.field_11C) > 1000)
+			if ((RakNetTime)(receiveTime - statistics.acksSampleTime) > 1000)
 			{
-				statistics.field_11C = receiveTime;
-				statistics.field_124 = statistics.field_120;
-				statistics.field_120 = 0;
+				statistics.acksSampleTime = receiveTime;
+				statistics.acksPerSecond = statistics.acksThisSecond;
+				statistics.acksThisSecond = 0;
 			}
-			if (statistics.field_124 > acksLimit)
+			if (statistics.acksPerSecond > acksLimit)
 			{
 				logprintf("[warning] client exceeded 'ackslimit' %s (%d) Limit: %d/sec",
-					playerId.ToString(true), statistics.field_124, acksLimit);
+					playerId.ToString(true), statistics.acksPerSecond, acksLimit);
 				*protocolViolation = true;
 				return true;
 			}
@@ -499,18 +499,18 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 
 			statistics.messagesReceived++;
 
-            ++statistics.field_114;
-            if ((RakNetTime)(receiveTime - statistics.field_110) > 1000)
+            ++statistics.messagesThisSecond;
+            if ((RakNetTime)(receiveTime - statistics.messagesSampleTime) > 1000)
             {
-                statistics.field_110 = receiveTime;
-                statistics.field_118 = statistics.field_114;
-                statistics.field_114 = 0;
+                statistics.messagesSampleTime = receiveTime;
+                statistics.messagesPerSecond = statistics.messagesThisSecond;
+                statistics.messagesThisSecond = 0;
             }
 #ifdef SAMPSRV
-			if (statistics.field_118 > messagesLimit)
+			if (statistics.messagesPerSecond > messagesLimit)
 			{
 				logprintf("[warning] client exceeded 'messageslimit' %s (%d) Limit: %d/sec",
-					playerId.ToString(true), statistics.field_118, messagesLimit);
+					playerId.ToString(true), statistics.messagesPerSecond, messagesLimit);
 				delete [] internalPacket->data;
 				internalPacketPool.ReleasePointer( internalPacket );
 				*protocolViolation = true;

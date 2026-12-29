@@ -524,8 +524,10 @@ public:
 		enum ConnectMode {NO_ACTION, DISCONNECT_ASAP, DISCONNECT_ASAP_SILENTLY, DISCONNECT_ON_NO_ACK, REQUESTED_CONNECTION, HANDLING_CONNECTION_REQUEST, UNVERIFIED_SENDER, CONNECTED};
 		std::atomic<ConnectMode> connectMode;
 
-		// Keep three private state bytes
-		std::atomic<unsigned char> remoteStateBytes[3];
+		// The state of the join, only used by the server
+		std::atomic<unsigned char> authKeyIndex; // in AuthKeyTable
+		std::atomic<unsigned char> authType; // 0 - not checked or wrong, 1 - player, 2 - npc
+		std::atomic<unsigned char> hasJoined;
 		bool authKeySent; // Set once the connection request passed the password and slot checks
 	};
 

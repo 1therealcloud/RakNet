@@ -2181,7 +2181,7 @@ void RakPeer::OnConnectionRequest( RakPeer::RemoteSystemStruct *remoteSystem )
 		// 0.3DL does not send ID_CONNECTION_REQUEST_ACCEPTED here.
 		// The client is first sent a random key from the auth key table.
 		unsigned char authKeyIndex = (unsigned char)(rand() % 256);
-		remoteSystem->remoteStateBytes[ 0 ] = authKeyIndex;
+		remoteSystem->authKeyIndex = authKeyIndex;
 		remoteSystem->authKeySent = true;
 
 		RakNet::BitStream authKeyBitStream;
@@ -2277,7 +2277,7 @@ unsigned short RakPeer::GetNumberOfConnectionsFromIP( unsigned int binaryAddress
 	for ( i = 0; i < maximumNumberOfPeers; i++ )
 	{
 		if ( remoteSystemList[ i ].isActive && PlayerID( remoteSystemList[ i ].playerId ).binaryAddress == binaryAddress &&
-			( remoteSystemList[ i ].connectMode == RemoteSystemStruct::UNVERIFIED_SENDER || remoteSystemList[ i ].remoteStateBytes[ 2 ] == 0 ) )
+			( remoteSystemList[ i ].connectMode == RemoteSystemStruct::UNVERIFIED_SENDER || remoteSystemList[ i ].hasJoined == 0 ) )
 			numberOfConnections++;
 	}
 
@@ -2319,9 +2319,9 @@ RakPeer::RemoteSystemStruct * RakPeer::AssignPlayerIDToRemoteSystemList( const P
 			remoteSystem->connectionTime = time;
 			remoteSystem->myExternalPlayerId = UNASSIGNED_PLAYER_ID;
 			remoteSystem->lastReliableSend=time;
-			remoteSystem->remoteStateBytes[0] = 0;
-			remoteSystem->remoteStateBytes[1] = 0;
-			remoteSystem->remoteStateBytes[2] = 0;
+			remoteSystem->authKeyIndex = 0;
+			remoteSystem->authType = 0;
+			remoteSystem->hasJoined = 0;
 			remoteSystem->authKeySent = false;
 
 			// Reserve this reliability layer for ourselves.
@@ -3425,7 +3425,7 @@ bool RakPeer::RunUpdateCycle( void )
 
 #ifdef SAMPSRV
 			// Kick players that did not join the game in time
-			if ( remoteSystem->connectMode==RemoteSystemStruct::CONNECTED && remoteSystem->remoteStateBytes[ 2 ] == 0 &&
+			if ( remoteSystem->connectMode==RemoteSystemStruct::CONNECTED && remoteSystem->hasJoined == 0 &&
 				timeMS - remoteSystem->connectionTime > 30000 )
 			{
 				logprintf("Kicking %s because they didn't logon to the game.", PlayerIDToDottedIP( playerId ));
