@@ -70,13 +70,13 @@ struct RAK_DLL_EXPORT RakNetStatisticsStruct
 	double bitsPerSecond;
 	RakNetTime connectionStartTime;
 
-	// for samp compatibility: private statistics state
-	RakNetTime field_110;
-	unsigned field_114;
-	unsigned field_118;
-	RakNetTime field_11C;
-	unsigned field_120;
-	unsigned field_124;
+	// for samp compatibility: counted per second, for the messageslimit and ackslimit of the server
+	RakNetTime messagesSampleTime;
+	unsigned messagesThisSecond;
+	unsigned messagesPerSecond;
+	RakNetTime acksSampleTime;
+	unsigned acksThisSecond;
+	unsigned acksPerSecond;
 
 	// for samp compatibility: nothing is returned
 	void operator +=(const RakNetStatisticsStruct& other)

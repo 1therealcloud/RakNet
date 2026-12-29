@@ -82,7 +82,7 @@ int ProcessQueryPacket( unsigned int binaryAddress, unsigned short port, char *d
 	return length >= 4 && memcmp( data, "SAMP", 4 ) == 0;
 }
 
-// remoteStateBytes[0] is the table index RakNet sent the client. NPCs are not handled.
+// authKeyIndex is the table index RakNet sent the client. NPCs are not handled.
 void CheckAuthKeyReply( const char *data, int length, PlayerID playerId )
 {
 	RakPeer::RemoteSystemStruct *remoteSystem = server->GetRemoteSystemFromPlayerID( playerId );
@@ -98,14 +98,14 @@ void CheckAuthKeyReply( const char *data, int length, PlayerID playerId )
 		replyLength = 0;
 	reply[ replyLength ] = 0;
 
-	if ( strcmp( AuthKeyTable[ remoteSystem->remoteStateBytes[ 0 ] ].replyKey, reply ) != 0 )
+	if ( strcmp( AuthKeyTable[ remoteSystem->authKeyIndex ].replyKey, reply ) != 0 )
 	{
 		logprintf( "[connection] %s sent a wrong auth key reply.", playerId.ToString() );
-		remoteSystem->remoteStateBytes[ 1 ] = 0;
+		remoteSystem->authType = 0;
 		remoteSystem->connectMode = RakPeer::RemoteSystemStruct::DISCONNECT_ASAP_SILENTLY;
 		return;
 	}
-	remoteSystem->remoteStateBytes[ 1 ] = 1;
+	remoteSystem->authType = 1;
 	remoteSystem->connectMode = RakPeer::RemoteSystemStruct::HANDLING_CONNECTION_REQUEST;
 
 	RakNet::BitStream output;
@@ -164,7 +164,7 @@ int main( int argc, char **argv )
 				// a real server does this on the ClientJoin RPC, without it RakNet kicks the player after 30 seconds
 				RakPeer::RemoteSystemStruct *remoteSystem = server->GetRemoteSystemFromPlayerID( packet->playerId );
 				if ( remoteSystem )
-					remoteSystem->remoteStateBytes[ 2 ] = 1;
+					remoteSystem->hasJoined = 1;
 				break;
 			}
 
