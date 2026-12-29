@@ -15,7 +15,6 @@
 /// Software Foundation; either version 2 of the License, or (at your
 /// option) any later version.
 
-
 #if defined(_MSC_VER) && _MSC_VER < 1299 // VC6 doesn't support template specialization
 #include "BitStream_NoTemplate.h"
 #else
@@ -1219,7 +1218,7 @@ namespace RakNet
 	{
 		templateType magnitude = sqrt(x * x + y * y + z * z);
 		Write((float)magnitude);
-		if (magnitude > 0.0)
+		if (magnitude > 0.00001f)
 		{
 			WriteCompressed((float)(x/magnitude));
 			WriteCompressed((float)(y/magnitude));
@@ -1437,6 +1436,6 @@ namespace RakNet
 #pragma warning( pop )
 #endif
 
-#endif 
+#endif
 
 #endif // VC6

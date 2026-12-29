@@ -26,7 +26,8 @@ protocol lives in the game code:
   (`GetMessageHoleLimit`, `GetMessagesLimit`, `GetAcksLimit`, `GetPlayerTimeout`,
   `GetUseConnectionCookies`, `GetConnectionCookieLogging`, `GetMinConnectionTime`),
   `logprintf`, `_uiRndSrvCookieKey`, `_uiRndSrvChallenge`, `AuthKeyTable`,
-  `CheckAuthKeyReply`, `DecodeDatagram` and `ProcessQueryPacket`.
+  `CheckAuthKeyReply` and `ProcessQueryPacket`. It also has to call
+  `SetDatagramPort(port)` before it starts, that is the key of the datagrams.
   `Samples/Handshake/server.cpp` is a complete example.
 
 ## Build

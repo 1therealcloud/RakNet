@@ -127,6 +127,7 @@ BitStream::BitStream( unsigned char* _data, unsigned int lengthInBytes, bool _co
 BitStream::BitStream( char* _dataC, unsigned int lengthInBytes, bool _copyData )
 {
 	unsigned char* _data = reinterpret_cast<unsigned char*>(_dataC);
+
 	numberOfBitsUsed = lengthInBytes << 3;
 	readOffset = 0;
 	copyData = _copyData;
@@ -156,6 +157,7 @@ BitStream::BitStream( char* _dataC, unsigned int lengthInBytes, bool _copyData )
 	else
 		data = ( unsigned char* ) _data;
 }
+// SAMPSRV end
 
 // Use this if you pass a pointer copy to the constructor (_copyData==false) and want to overallocate to prevent reallocation
 void BitStream::SetNumberOfBitsAllocated( const unsigned int lengthInBits )

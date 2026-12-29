@@ -35,8 +35,6 @@ ServerSettings serverSettings =
 
 static RakServerInterface *hookedServer = 0;
 static QueryHandler queryHandler = 0;
-static unsigned char datagramKey = 0;
-static unsigned char datagramDecryptionTable[ 256 ];
 
 int GetMessageHoleLimit() { return serverSettings.messageHoleLimit; }
 int GetMessagesLimit() { return serverSettings.messagesLimit; }
@@ -72,30 +70,6 @@ int ProcessQueryPacket( unsigned int binaryAddress, unsigned short port, char *d
 		sender.sin_port = htons( port );
 		queryHandler( s, data, length, sender );
 	}
-	return 1;
-}
-
-// The inverse of EncodeDatagram.
-int DecodeDatagram( unsigned char *output, const char *data, int *length )
-{
-	const unsigned char *input = ( const unsigned char * ) data;
-	int size = *length - 1;
-	if ( size < 1 )
-		return 0;
-
-	unsigned char checksum = 0;
-	for ( int i = 0; i < size; i++ )
-	{
-		unsigned char b = input[ 1 + i ];
-		if ( i & 1 )
-			b ^= datagramKey;
-		output[ i ] = datagramDecryptionTable[ b ];
-		checksum ^= output[ i ] & 0xAA;
-	}
-	if ( checksum != input[ 0 ] )
-		return 0;
-
-	*length = size;
 	return 1;
 }
 
@@ -138,17 +112,7 @@ void CheckAuthKeyReply( const char *data, int length, PlayerID playerId )
 void InstallServerHooks( RakServerInterface *server, unsigned short port )
 {
 	hookedServer = server;
-	datagramKey = ( unsigned char ) ( port ^ 0xCCCC );
-
-	// the first payload byte is not XORed, so encoding it gives table[ value ]
-	for ( int value = 0; value < 256; value++ )
-	{
-		char in = ( char ) value;
-		unsigned char out[ 2 ];
-		int length = 1;
-		EncodeDatagram( out, &in, &length );
-		datagramDecryptionTable[ out[ 1 ] ] = ( unsigned char ) value;
-	}
+	SetDatagramPort( port );
 
 	srand( ( unsigned int ) time( 0 ) );
 	_uiRndSrvCookieKey = ( ( unsigned int ) rand() << 16 ) ^ ( unsigned int ) rand();
