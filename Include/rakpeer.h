@@ -514,8 +514,10 @@ public:
 		RPCMap rpcMap; /// Mapping of RPC calls to single byte integers to save transmission bandwidth.
 		enum ConnectMode {NO_ACTION, DISCONNECT_ASAP, DISCONNECT_ASAP_SILENTLY, DISCONNECT_ON_NO_ACK, REQUESTED_CONNECTION, HANDLING_CONNECTION_REQUEST, UNVERIFIED_SENDER, SET_ENCRYPTION_ON_MULTIPLE_16_BYTE_PACKET, CONNECTED} connectMode;
 
-		// for samp compatibility: keep three private state bytes
-		unsigned char remoteStateBytes[3];
+		// for samp compatibility: the state of the join, only used by the server
+		unsigned char authKeyIndex; // in AuthKeyTable
+		unsigned char authType; // 0 - not checked or wrong, 1 - player, 2 - npc
+		unsigned char hasJoined;
 	};
 
 protected:
