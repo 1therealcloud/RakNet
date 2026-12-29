@@ -26,7 +26,7 @@ protocol lives in the game code:
   (`GetMessageHoleLimit`, `GetMessagesLimit`, `GetAcksLimit`, `GetPlayerTimeout`,
   `GetUseConnectionCookies`, `GetConnectionCookieLogging`, `GetMinConnectionTime`),
   `logprintf`, `_uiRndSrvCookieKey`, `_uiRndSrvChallenge`, `AuthKeyTable`,
-  `CheckAuthKeyReply`, `DecodeDatagram` and `ProcessQueryPacket`.
+  `CheckAuthKeyReply` and `ProcessQueryPacket`.
 
 ## Build
 

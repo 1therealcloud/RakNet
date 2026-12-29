@@ -23,6 +23,7 @@
 */
 #include "SocketLayer.h"
 #include "DatagramEncryption.h"
+#include "RakPeer.h"
 #include <assert.h>
 #include <thread>
 
@@ -200,9 +201,8 @@ const char* SocketLayer::DomainNameToIP( const char *domainName )
 }
 
 #ifdef SAMPSRV
-// Queries and the datagram decoding are in the server code.
+// Queries are answered in the server code.
 int ProcessQueryPacket(unsigned int binaryAddress, unsigned short port, char *data, int length, SOCKET s);
-int DecodeDatagram(unsigned char *output, const char *data, int *length);
 #endif
 
 int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer )
@@ -245,13 +245,13 @@ int SocketLayer::RecvFrom( const SOCKET s, RakPeer *rakPeer )
 			if ( ProcessQueryPacket( sa.sin_addr.s_addr, portnum, (char*)data, len, s ) )
 				return 1;
 
-			unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
-			if ( !DecodeDatagram( datagramBuffer, data, &len ) || len <= 0 )
+			unsigned char decryptBuffer[ DATAGRAM_BUFFER_SIZE ];
+			if ( !DecodeDatagram( decryptBuffer, data, &len, rakPeer->GetInternalID().port ) )
 			{
 				return 1;
 			}
 
-			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, (char*)datagramBuffer, len, rakPeer );
+			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, (char*)decryptBuffer, len, rakPeer );
 #else
 			ProcessNetworkPacket( sa.sin_addr.s_addr, portnum, data, len, rakPeer );
 #endif
@@ -357,12 +357,12 @@ int SocketLayer::SendTo( SOCKET s, const char *data, int length, unsigned int bi
 
 #ifndef SAMPSRV
 	// Every datagram goes out encoded
-	unsigned char datagramBuffer[ DATAGRAM_BUFFER_SIZE ];
+	unsigned char encryptBuffer[ DATAGRAM_BUFFER_SIZE ];
 	if ( length >= DATAGRAM_BUFFER_SIZE )
 		return -1;
-	EncodeDatagram( datagramBuffer, data, &length, port );
+	EncodeDatagram( encryptBuffer, data, &length, port );
 
-	len = sendto( s, (const char *) datagramBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
+	len = sendto( s, (const char *) encryptBuffer, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
 #else
 	// The server sends its datagrams as they are
 	len = sendto( s, data, length, 0, ( const sockaddr* ) & sa, sizeof( struct sockaddr_in ) );
