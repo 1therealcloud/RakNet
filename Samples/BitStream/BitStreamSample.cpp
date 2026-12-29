@@ -127,7 +127,7 @@ int main(void)
 	// Defined in NetworkTypes.h.
 	// You can register a function anytime
 
-	int clientRpcId=101;
+	char clientRpcId=101;
 	rakClient->RegisterAsRemoteProcedureCall(&clientRpcId, clientRPC);
 
 	if (rakServer->Start(1,0,30,2000)==false)
