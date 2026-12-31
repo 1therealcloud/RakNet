@@ -302,6 +302,10 @@ public:
 	/// Set a function to run when there are new packets for Receive, so that the user thread can wait for them
 	/// \param[in] callback The function, 0 for none.  It runs in the network thread and must not call RakNet
 	void SetReceiveCallback( void ( *callback )( void ) );
+
+	/// Change how long the network thread waits for incoming data, set by Connect.  Can be called anytime.
+	/// \param[in] ms Longer wakes the cpu less often, but resends are up to that late.  Incoming data and sends end the wait early
+	void SetThreadSleepTimer( int ms );
 	
 	// --------------------------------------------------------------------------------------------Static Data Functions - Functions dealing with API defined synchronized memory--------------------------------------------------------------------------------------------
 	/// All systems have a block of data associated with them, for user use.  This block of data can be used to easily 
@@ -711,7 +715,7 @@ protected:
 	RPCMap rpcMap;
 	int MTUSize;
 	bool trackFrequencyTable;
-	int threadSleepTimer;
+	std::atomic<int> threadSleepTimer;
 
 	SOCKET connectionSocket;
 	/// Ends the network thread's wait when there is something to send

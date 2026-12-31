@@ -1372,6 +1372,12 @@ void RakPeer::SetReceiveCallback( void ( *callback )( void ) )
 }
 
 // --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+void RakPeer::SetThreadSleepTimer( int ms )
+{
+	threadSleepTimer = ms;
+}
+
+// --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Description:
 // All systems have a block of data associated with them, for user use.  This block of data can be used to easily
 // specify typical system data that you want to know on connection, such as the player's name.

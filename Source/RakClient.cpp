@@ -547,6 +547,11 @@ void RakClient::SetReceiveCallback( void ( *callback )( void ) )
 	RakPeer::SetReceiveCallback( callback );
 }
 
+void RakClient::SetThreadSleepTimer( int ms )
+{
+	RakPeer::SetThreadSleepTimer( ms );
+}
+
 #ifdef _MSC_VER
 #pragma warning( pop )
 #endif
